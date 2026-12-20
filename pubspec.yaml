@@ -57,12 +57,13 @@ dependencies:
   google_sign_in: ^6.2.2
 
   # WebView en-app para pagos con pasarela externa (PSE, Nequi, Daviplata)
-  webview_flutter: ^4.10.0
 
   # Íconos Material adicionales
   cupertino_icons: ^1.0.8
   mobile_scanner: ^7.2.0
   flutter_staggered_grid_view: ^0.7.0
+  in_app_purchase: ^3.3.1
+  in_app_purchase_android: ^0.5.0
 
 dev_dependencies:
   flutter_test:

@@ -1,27 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
-import 'package:webview_flutter/webview_flutter.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
+import '../../../services/google_play_service.dart';
 import '../../../services/suscripcion_service.dart';
 import '../../../shared/app_colors.dart';
 import '../../../shared/responsive.dart';
-import '../../../shared/wompi_card_form.dart';
 import '../utils/sus_format.dart';
 
-// Equivalente a src/modules/subscription/pages/CheckoutPage.jsx en React
-// Steps: select → card-loading-terms → card-terms → processing → success/pending/declined
-// "Otros métodos" abre checkoutUrl en WebView en-app.
+// Equivalente a src/modules/subscription/pages/CheckoutPage.jsx en React. En la app se paga con
+// Google Play, un mes para este menú, al mismo precio que en la web.
 
-enum _Step {
-  select,
-  cardLoadingTerms,
-  cardTerms,
-  processing,
-  success,
-  pending,
-  declined,
-  webView,
-}
+enum _Step { select, processing, success, pending, declined }
 
 class CheckoutPage extends StatefulWidget {
   const CheckoutPage({
@@ -42,22 +31,16 @@ class CheckoutPage extends StatefulWidget {
 class _CheckoutPageState extends State<CheckoutPage> {
   _Step _step = _Step.select;
 
-  // Acceptance tokens (Wompi)
-  Map<String, dynamic>? _tokens;
-  bool _acceptedTerms = false;
-  bool _acceptedPersonal = false;
-
-  // Resultado del pago con tarjeta
+  // Resultado del pago
   String? _resultMensaje;
-
-  // URL para WebView (otros métodos)
-  String? _checkoutUrl;
 
   // Error en cualquier paso
   String _error = '';
 
   // Lo que se va a cobrar, según el backend (el mismo cálculo con el que cobra); null = no se puede pagar
   Map<String, dynamic>? _cobro;
+  ProductDetails? _producto;
+  String? _precio;
   String? _planNombre;
   bool _cargando = true;
 
@@ -79,9 +62,12 @@ class _CheckoutPageState extends State<CheckoutPage> {
         (_) => <String, dynamic>{},
       );
       final plan = (precio['planes'] as Map?)?[cobro['plan']] as Map?;
+      final (producto, enTienda) = await _buscarProducto(cobro);
       if (!mounted) return;
       setState(() {
         _cobro = cobro;
+        _producto = producto;
+        _precio = enTienda;
         _planNombre = (plan?['nombre'] ?? cobro['plan']) as String?;
         _cargando = false;
       });
@@ -95,52 +81,35 @@ class _CheckoutPageState extends State<CheckoutPage> {
     }
   }
 
-  // ── Carga acceptance tokens para tarjeta ─────────────────────────────────
-  Future<void> _loadCardTerms() async {
-    setState(() {
-      _step = _Step.cardLoadingTerms;
-      _error = '';
-    });
-    try {
-      final tokens = await SuscripcionService.getAcceptanceTokens();
-      if (!mounted) return;
-      setState(() {
-        _tokens = tokens;
-        _acceptedTerms = false;
-        _acceptedPersonal = false;
-        _step = _Step.cardTerms;
-      });
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _error = e.toString().replaceFirst('Exception: ', '');
-          _step = _Step.select;
-        });
-      }
+  /// El producto debe costar lo que calculó Zammpy: si Google aún no tiene el precio de hoy, no se vende.
+  Future<(ProductDetails, String)> _buscarProducto(Map<String, dynamic> cobro) async {
+    final id = cobro['productoGoogle'] as String?;
+    if (id == null || !GooglePlayService.disponible) {
+      throw Exception('Los pagos en la app todavía no están disponibles.');
     }
+    final producto = await GooglePlayService.producto(id);
+    final precio = producto == null ? null : precioEnTienda(cobro, producto);
+    if (precio == null) {
+      throw Exception('Estamos actualizando el precio de hoy en Google Play. Vuelve a intentarlo en unos minutos.');
+    }
+    return (producto!, precio);
   }
 
-  // ── Pago con tarjeta (tras tokenizar en WompiCardForm) ────────────────────
-  Future<void> _onCardToken(String cardToken) async {
-    final cobro = _cobro;
-    if (_tokens == null || cobro == null) return;
+  Future<void> _pagar() async {
+    final cobro = _cobro, producto = _producto;
+    if (cobro == null || producto == null) return;
     setState(() {
       _step = _Step.processing;
       _error = '';
     });
     try {
-      final result = await SuscripcionService.pagarConTarjeta(
-        widget.menuId,
-        cobro,
-        cardToken: cardToken,
-        acceptanceToken: _tokens!['acceptanceToken'] as String,
-        personalAuthToken: _tokens!['personalAuthToken'] as String,
-      );
+      final pago = await SuscripcionService.iniciarPago(widget.menuId, cobro);
+      final r = await GooglePlayService.comprar(producto, pago['referencia'] as String);
       if (!mounted) return;
-      final status = result['status'] as String? ?? '';
       setState(() {
-        _resultMensaje = result['mensaje'] as String?;
-        _step = switch (status) {
+        _resultMensaje = r?['mensaje'] as String?;
+        _step = switch (r?['status']) {
+          null => _Step.select, // canceló en Google Play
           'APPROVED' => _Step.success,
           // REFUND_PENDING: ya estaba pagado y el cobro se reembolsa; no se invita a reintentar
           'PENDING' || 'REFUND_PENDING' => _Step.pending,
@@ -150,39 +119,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
     } catch (e) {
       // el precio en pesos pudo cambiar con la tasa del día: se vuelve a leer el que se cobrará
       await _cargarMonto();
-      if (mounted) {
-        setState(() {
-          _resultMensaje = e.toString().replaceFirst('Exception: ', '');
-          _step = _Step.declined;
-        });
-      }
-    }
-  }
-
-  // ── Otros métodos (PSE, Nequi, Daviplata) ────────────────────────────────
-  Future<void> _iniciarOtrosMetodos() async {
-    final cobro = _cobro;
-    if (cobro == null) return;
-    setState(() => _error = '');
-    try {
-      final result = await SuscripcionService.iniciarPago(
-        widget.menuId,
-        cobro,
-      );
-      final url = result['checkoutUrl'] as String?;
-      if (url == null || url.isEmpty) {
-        throw Exception('No se recibió URL de pago');
-      }
       if (!mounted) return;
       setState(() {
-        _checkoutUrl = url;
-        _step = _Step.webView;
+        _error = e.toString().replaceFirst('Exception: ', '');
+        _step = _Step.select;
       });
-    } catch (e) {
-      await _cargarMonto();
-      if (mounted) {
-        setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
-      }
     }
   }
 
@@ -190,46 +131,31 @@ class _CheckoutPageState extends State<CheckoutPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: _step == _Step.webView
-          ? null
-          : AppBar(
-              backgroundColor: Colors.white,
-              elevation: 0,
-              title: const Text(
-                'Pago',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        title: const Text(
+          'Pago',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        ),
+        leading: _step == _Step.success || _step == _Step.processing
+            ? const SizedBox.shrink()
+            : IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: _handleBack,
               ),
-              leading: _step == _Step.success
-                  ? const SizedBox.shrink()
-                  : IconButton(
-                      icon: const Icon(Icons.arrow_back),
-                      onPressed: _handleBack,
-                    ),
-            ),
+      ),
       body: switch (_step) {
         _Step.select when _cargando => const Center(
           child: CircularProgressIndicator(),
         ),
         _Step.select => _SelectStep(
           planNombre: _planNombre,
-          montoCentavos: asInt(_cobro?['montoCentavos']),
+          precio: _cobro == null ? null : _precio,
           precioUsd: _cobro?['precioUsd'] as num?,
           error: _error,
-          onTarjeta: _loadCardTerms,
-          onOtrosMetodos: _iniciarOtrosMetodos,
+          onPagar: _pagar,
           onVerPlanes: () => context.go('/menus/${widget.menuId}/planes'),
-        ),
-        _Step.cardLoadingTerms => const Center(
-          child: CircularProgressIndicator(),
-        ),
-        _Step.cardTerms => _CardTermsStep(
-          tokens: _tokens!,
-          acceptedTerms: _acceptedTerms,
-          acceptedPersonal: _acceptedPersonal,
-          onTermsChanged: (v) => setState(() => _acceptedTerms = v),
-          onPersonalChanged: (v) => setState(() => _acceptedPersonal = v),
-          onToken: _onCardToken,
-          canProceed: _acceptedTerms && _acceptedPersonal,
         ),
         _Step.processing => _ProcessingStep(),
         _Step.success => _ResultStep(
@@ -256,57 +182,38 @@ class _CheckoutPageState extends State<CheckoutPage> {
           title: 'Pago rechazado',
           message:
               _resultMensaje ??
-              'El pago no pudo procesarse. Intenta con otra tarjeta.',
+              'El pago no pudo procesarse. Intenta de nuevo.',
           onAction: () => setState(() {
             _step = _Step.select;
             _error = '';
           }),
           actionLabel: 'Intentar de nuevo',
         ),
-        _Step.webView => _WebViewStep(
-          url: _checkoutUrl!,
-          menuId: widget.menuId,
-          onClose: () => context.pop(),
-          // SuscripcionPage busca la suscripción y abre su detalle con el id de la transacción.
-          onResult: (wompiTxId) => context.go(
-            '/billing/${widget.menuId}'
-            '${wompiTxId != null ? '?id=${Uri.encodeQueryComponent(wompiTxId)}' : ''}',
-          ),
-        ),
       },
     );
   }
 
-  void _handleBack() {
-    switch (_step) {
-      case _Step.cardTerms:
-        setState(() => _step = _Step.select);
-      case _Step.declined:
-        setState(() => _step = _Step.select);
-      default:
-        context.pop();
-    }
-  }
+  void _handleBack() => _step == _Step.declined
+      ? setState(() => _step = _Step.select)
+      : context.pop();
 }
 
 // ── Step: seleccionar método de pago ─────────────────────────────────────────
 class _SelectStep extends StatelessWidget {
   const _SelectStep({
     required this.planNombre,
-    required this.montoCentavos,
+    required this.precio,
     required this.precioUsd,
     required this.error,
-    required this.onTarjeta,
-    required this.onOtrosMetodos,
+    required this.onPagar,
     required this.onVerPlanes,
   });
 
   final String? planNombre;
-  final int? montoCentavos;
+  final String? precio;
   final num? precioUsd;
   final String error;
-  final VoidCallback onTarjeta;
-  final VoidCallback onOtrosMetodos;
+  final VoidCallback onPagar;
   final VoidCallback onVerPlanes;
 
   @override
@@ -317,7 +224,7 @@ class _SelectStep extends StatelessWidget {
         const Icon(Icons.lock_outline, size: 36, color: AppColors.kBlue),
         const SizedBox(height: 14),
         const Text(
-          'Selecciona cómo quieres pagar',
+          'Un mes de plan para tu menú',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 18,
@@ -327,14 +234,14 @@ class _SelectStep extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         const Text(
-          'Elige el método de pago que prefieras',
+          'Te avisaremos antes de que venza para renovarlo',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
         ),
         const SizedBox(height: 20),
 
-        // Lo que se va a pagar, antes de elegir el método
-        if (montoCentavos != null) ...[
+        // Lo que se va a pagar
+        if (precio != null) ...[
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
@@ -350,7 +257,7 @@ class _SelectStep extends StatelessWidget {
                   ),
                 const SizedBox(height: 4),
                 Text(
-                  fmtCOP(montoCentavos),
+                  precio!,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 26,
@@ -361,7 +268,7 @@ class _SelectStep extends StatelessWidget {
                 if (precioUsd != null)
                   Text(
                     'Precio del plan: ${fmtUSD(precioUsd)}. Si renuevas a tiempo conservas tu precio '
-                    'en dólares; el valor en pesos depende del dólar de ese día.',
+                    'en dólares; el valor en tu moneda depende del dólar de ese día.',
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 12, color: Colors.white),
                   ),
@@ -372,30 +279,27 @@ class _SelectStep extends StatelessWidget {
         ],
 
         // sin el monto no se puede pagar: primero se ve lo que se cobra
-        if (montoCentavos == null)
+        if (precio == null)
           FilledButton(
             onPressed: onVerPlanes,
             style: FilledButton.styleFrom(backgroundColor: AppColors.kBlue),
             child: const Text('Ver planes'),
           )
-        else ...[
-        // Tarjeta débito/crédito
-        _MethodCard(
-          icon: Icons.credit_card_outlined,
-          title: 'Tarjeta débito o crédito',
-          subtitle: 'Visa, Mastercard, American Express',
-          onTap: onTarjeta,
-        ),
-        const SizedBox(height: 12),
-
-        // Otros métodos
-        _MethodCard(
-          icon: Icons.account_balance_outlined,
-          title: 'PSE, Nequi, Daviplata y más',
-          subtitle: 'Serás redirigido a la pasarela de pago',
-          onTap: onOtrosMetodos,
-        ),
-        ],
+        else
+          FilledButton(
+            onPressed: onPagar,
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.kBlue,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: const Text(
+              'Pagar con Google Play',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+            ),
+          ),
 
         if (error.isNotEmpty) ...[
           const SizedBox(height: 16),
@@ -409,231 +313,10 @@ class _SelectStep extends StatelessWidget {
             const Icon(Icons.lock, size: 12, color: Color(0xFF94A3B8)),
             const SizedBox(width: 4),
             const Text(
-              'Pago seguro · Powered by Wompi',
+              'Pago seguro con Google Play',
               style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
             ),
           ],
-        ),
-      ],
-    );
-  }
-}
-
-class _MethodCard extends StatelessWidget {
-  const _MethodCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border.all(color: const Color(0xFFE2E8F0)),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, size: 20, color: AppColors.kBlue),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF0F172A),
-                    ),
-                  ),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: Color(0xFF64748B),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right, color: Color(0xFFCBD5E1)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ── Step: términos + formulario tarjeta ───────────────────────────────────────
-class _CardTermsStep extends StatelessWidget {
-  const _CardTermsStep({
-    required this.tokens,
-    required this.acceptedTerms,
-    required this.acceptedPersonal,
-    required this.onTermsChanged,
-    required this.onPersonalChanged,
-    required this.onToken,
-    required this.canProceed,
-  });
-
-  final Map<String, dynamic> tokens;
-  final bool acceptedTerms;
-  final bool acceptedPersonal;
-  final ValueChanged<bool> onTermsChanged;
-  final ValueChanged<bool> onPersonalChanged;
-  final void Function(String) onToken;
-  final bool canProceed;
-
-  @override
-  Widget build(BuildContext context) {
-    final permalink = tokens['acceptancePermalink'] as String? ?? '';
-    final personalPermalink = tokens['personalAuthPermalink'] as String? ?? '';
-    final wompiBase =
-        tokens['wompiBaseUrl'] as String? ?? 'https://api.wompi.co/v1';
-    final publicKey = tokens['publicKey'] as String? ?? '';
-
-    return ListView(
-      padding: contenidoPadding(context, maxWidth: 560, horizontal: 20, top: 20, bottom: 20),
-      children: [
-        const Text(
-          'Términos y condiciones',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: Color(0xFF0F172A),
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        // Términos Wompi
-        _TermsCheck(
-          checked: acceptedTerms,
-          onChanged: onTermsChanged,
-          text: 'Acepto los ',
-          linkText: 'términos y condiciones de Wompi',
-          linkUrl: permalink,
-        ),
-        const SizedBox(height: 10),
-
-        // Datos personales
-        _TermsCheck(
-          checked: acceptedPersonal,
-          onChanged: onPersonalChanged,
-          text: 'Autorizo el ',
-          linkText: 'tratamiento de datos personales',
-          linkUrl: personalPermalink,
-        ),
-
-        const SizedBox(height: 24),
-        const Divider(color: Color(0xFFE2E8F0)),
-        const SizedBox(height: 20),
-
-        const Text(
-          'Datos de la tarjeta',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: Color(0xFF0F172A),
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        WompiCardForm(
-          wompiBaseUrl: wompiBase,
-          publicKey: publicKey,
-          onToken: onToken,
-          loading: !canProceed,
-        ),
-      ],
-    );
-  }
-}
-
-class _TermsCheck extends StatelessWidget {
-  const _TermsCheck({
-    required this.checked,
-    required this.onChanged,
-    required this.text,
-    required this.linkText,
-    required this.linkUrl,
-  });
-
-  final bool checked;
-  final ValueChanged<bool> onChanged;
-  final String text;
-  final String linkText;
-  final String linkUrl;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Checkbox(
-          value: checked,
-          onChanged: (v) => onChanged(v ?? false),
-          visualDensity: VisualDensity.compact,
-          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          activeColor: AppColors.kBlue,
-        ),
-        const SizedBox(width: 4),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Wrap(
-              children: [
-                GestureDetector(
-                  onTap: () => onChanged(!checked),
-                  child: Text(
-                    text,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Color(0xFF475569),
-                    ),
-                  ),
-                ),
-                // El enlace abre el documento de Wompi (antes solo marcaba la casilla).
-                GestureDetector(
-                  onTap: linkUrl.isEmpty
-                      ? null
-                      : () => launchUrl(
-                          Uri.parse(linkUrl),
-                          mode: LaunchMode.externalApplication,
-                        ),
-                  child: Text(
-                    linkText,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.kBlue,
-                      decoration: TextDecoration.underline,
-                      decorationColor: AppColors.kBlue,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
         ),
       ],
     );
@@ -725,88 +408,6 @@ class _ResultStep extends StatelessWidget {
       ),
     ),
   );
-}
-
-// ── Step: WebView (PSE, Nequi, etc.) ─────────────────────────────────────────
-class _WebViewStep extends StatefulWidget {
-  const _WebViewStep({
-    required this.url,
-    required this.menuId,
-    required this.onClose,
-    required this.onResult,
-  });
-  final String url;
-  final String menuId;
-  final VoidCallback onClose;
-  // id de la transacción de Wompi (si vino en la redirección)
-  final void Function(String? wompiTxId) onResult;
-
-  @override
-  State<_WebViewStep> createState() => _WebViewStepState();
-}
-
-class _WebViewStepState extends State<_WebViewStep> {
-  late final WebViewController _controller;
-  bool _pageLoading = true;
-
-  // Wompi vuelve a redirectUrl = {api}/api/v1/suscripciones/resultado/{menú}?id={tx}, que a su vez
-  // redirige a la web (app.zammpy.com/billing/...). El WebView navega libremente (PSE va al banco y
-  // vuelve); al llegar a cualquiera de las dos sabemos que Wompi terminó y se cierra sin cargarla.
-  static bool _esRedirectFinal(Uri uri) =>
-      uri.host == 'app.zammpy.com' ||
-      uri.path.contains('/api/v1/suscripciones/resultado/');
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onPageStarted: (_) => setState(() => _pageLoading = true),
-          onPageFinished: (_) => setState(() => _pageLoading = false),
-          onNavigationRequest: (request) {
-            final uri = Uri.tryParse(request.url);
-            if (uri != null && _esRedirectFinal(uri)) {
-              final tx = uri.queryParameters['id'];
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted) {
-                  widget.onResult(tx == null || tx.isEmpty ? null : tx);
-                }
-              });
-              return NavigationDecision.prevent;
-            }
-            return NavigationDecision.navigate;
-          },
-        ),
-      )
-      ..loadRequest(Uri.parse(widget.url));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        title: const Text(
-          'Pago seguro',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.close),
-          onPressed: widget.onClose,
-        ),
-        bottom: _pageLoading
-            ? const PreferredSize(
-                preferredSize: Size.fromHeight(2),
-                child: LinearProgressIndicator(),
-              )
-            : null,
-      ),
-      body: WebViewWidget(controller: _controller),
-    );
-  }
 }
 
 // ── Banner de error ──────────────────────────────────────────────────────────

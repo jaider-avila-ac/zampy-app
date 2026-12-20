@@ -8,6 +8,7 @@ import 'context/likes_context.dart';
 import 'context/notificacion_context.dart';
 import 'modules/explore/hooks/use_explore.dart';
 import 'services/device_info_service.dart';
+import 'services/google_play_service.dart';
 import 'services/notificaciones_locales.dart';
 
 void main() async {
@@ -69,9 +70,11 @@ class _AuthWatcherState extends State<_AuthWatcher> {
       if (auth.isLoggedIn && auth.token != null && auth.token != _lastToken) {
         _lastToken = auth.token;
         notif.onLogin(auth.token!);
+        GooglePlayService.escuchar();
       } else if (!auth.isLoggedIn && _lastToken != null) {
         _lastToken = null;
         notif.onLogout();
+        GooglePlayService.detener();
         context.read<ExploreController>().onAuthChanged(isLoggedIn: false);
         context.read<CartContext>().reset();
       }

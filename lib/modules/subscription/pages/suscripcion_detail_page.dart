@@ -88,6 +88,7 @@ const Map<String, (String, Color, Color)> _pagoCfg = {
 };
 
 const Map<String, String> _metodoLabels = {
+  'GOOGLE_PLAY': 'Google Play',
   'CARD': 'Tarjeta',
   'PSE': 'PSE',
   'NEQUI': 'Nequi',
@@ -97,11 +98,8 @@ const Map<String, String> _metodoLabels = {
 };
 
 class SuscripcionDetailPage extends StatefulWidget {
-  const SuscripcionDetailPage({super.key, required this.susId, this.wompiTxId});
+  const SuscripcionDetailPage({super.key, required this.susId});
   final String susId;
-
-  /// id de la transacción de Wompi al volver de pagar (?id=)
-  final String? wompiTxId;
 
   @override
   State<SuscripcionDetailPage> createState() => _SuscripcionDetailPageState();
@@ -267,16 +265,6 @@ class _SuscripcionDetailPageState extends State<SuscripcionDetailPage> {
     return ListView(
       padding: contenidoPadding(context),
       children: [
-        if (widget.wompiTxId != null &&
-            (!hasSus || estado == 'WAITING_ACTIVATION')) ...[
-          const _Banner(
-            variant: _Variant.warning,
-            spin: true,
-            message:
-                'Procesando tu pago. Detectando el resultado automáticamente…',
-          ),
-          const SizedBox(height: 12),
-        ],
         if (_error.isNotEmpty) ...[
           _Banner(variant: _Variant.error, message: _error),
           const SizedBox(height: 12),

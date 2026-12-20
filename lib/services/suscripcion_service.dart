@@ -90,7 +90,7 @@ class SuscripcionService {
     };
   }
 
-  /// Lo que se va a cobrar ahora: { tipo, plan, montoCentavos, precioUsd, tasa, precioDeHoy }.
+  /// Lo que se va a cobrar ahora: { tipo, plan, montoCentavos, precioUsd, productoGoogle, ... }.
   /// Es lo único que debe mostrar la pantalla de pago; el monto se devuelve al pagar y, si cambió,
   /// no se cobra. Sin tipo ni plan responde lo que toca según el estado de la suscripción.
   static Future<Map<String, dynamic>> getCobro(
@@ -110,7 +110,7 @@ class SuscripcionService {
     'upgrade': 'upgrade',
   };
 
-  /// Inicia en Wompi el pago de ese cobro (PSE, Nequi…). Devuelve { checkoutUrl, referencia, ... }.
+  /// Registra el pago de ese cobro con Google Play. Devuelve { productoGoogle, referencia, ... }.
   static Future<Map<String, dynamic>> iniciarPago(
     String menId,
     Map<String, dynamic> cobro,
@@ -120,51 +120,21 @@ class SuscripcionService {
       body: {
         'plan': cobro['plan'],
         'montoEsperadoCentavos': cobro['montoCentavos'],
+        'proveedor': 'GOOGLE_PLAY',
       },
     ),
   );
 
-  /// Pago integrado con tarjeta tokenizada. Devuelve { wompiTxId, status, mensaje }.
-  static Future<Map<String, dynamic>> pagarConTarjeta(
-    String menId,
-    Map<String, dynamic> cobro, {
-    required String cardToken,
-    required String acceptanceToken,
-    required String personalAuthToken,
-  }) async => _map(
-    await _api.post(
-      '/api/v1/suscripciones/menus/$menId/pagar-con-tarjeta',
-      body: {
-        'tipo': cobro['tipo'],
-        'tipoPlan': cobro['plan'],
-        'montoEsperadoCentavos': cobro['montoCentavos'],
-        'cardToken': cardToken,
-        'acceptanceToken': acceptanceToken,
-        'personalAuthToken': personalAuthToken,
-      },
-    ),
-  );
+  /// Avisa de una compra de Google Play; se puede repetir. Devuelve { status, mensaje }.
+  static Future<Map<String, dynamic>> confirmarGooglePlay(String token) async =>
+      _map(
+        await _api.post(
+          '/api/v1/suscripciones/google-play/compras',
+          body: {'token': token},
+        ),
+      );
 
   // ── Cobro automático ──────────────────────────────────────────────────────
-
-  static Future<Map<String, dynamic>> getAcceptanceTokens() async =>
-      _map(await _api.get('/api/v1/suscripciones/acceptance-tokens'));
-
-  static Future<void> guardarFuentePago(
-    String susId,
-    String cardToken,
-    String acceptanceToken,
-    String personalAuthToken,
-  ) async {
-    await _api.post(
-      '/api/v1/suscripciones/$susId/fuente-pago',
-      body: {
-        'cardToken': cardToken,
-        'acceptanceToken': acceptanceToken,
-        'personalAuthToken': personalAuthToken,
-      },
-    );
-  }
 
   static Future<void> eliminarFuentePago(String susId) async {
     await _api.delete('/api/v1/suscripciones/$susId/fuente-pago');

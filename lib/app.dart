@@ -218,18 +218,12 @@ GoRouter _buildRouter(AuthContext auth) {
       GoRoute(
         path: '/billing/sus/:susId',
         builder: (context, state) =>
-            SuscripcionDetailPage(
-              susId: state.pathParameters['susId'] ?? '',
-              wompiTxId: state.uri.queryParameters['id'],
-            ),
+            SuscripcionDetailPage(susId: state.pathParameters['susId'] ?? ''),
       ),
       GoRoute(
         path: '/billing/:menuId',
         builder: (context, state) =>
-            SuscripcionPage(
-              menuId: state.pathParameters['menuId'] ?? '',
-              wompiTxId: state.uri.queryParameters['id'],
-            ),
+            SuscripcionPage(menuId: state.pathParameters['menuId'] ?? ''),
         routes: [
           GoRoute(
             path: 'checkout',

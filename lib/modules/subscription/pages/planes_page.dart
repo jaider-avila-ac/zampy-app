@@ -343,8 +343,8 @@ class _PlanesPageState extends State<PlanesPage> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Text(
-                  'El precio oficial está en dólares. Se cobra en pesos colombianos con la TRM '
-                  'oficial del día (${fmtCOP(tasa * 100)} por dólar). '
+                  'El precio oficial está en dólares. En Colombia se cobra en pesos con la TRM '
+                  'oficial del día (${fmtCOP(tasa * 100)} por dólar) y en otros países en tu moneda. '
                   'Si renuevas a tiempo conservas tu precio en dólares; el valor en pesos depende del dólar de ese día.',
                   style: const TextStyle(
                     fontSize: 12,

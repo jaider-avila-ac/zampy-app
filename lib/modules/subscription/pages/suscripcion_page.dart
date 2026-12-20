@@ -4,14 +4,13 @@ import '../../../services/suscripcion_service.dart';
 
 // Equivalente a src/modules/subscription/pages/SuscripcionPage.jsx en React
 // Página de redirección: carga la suscripción del menú y decide a dónde ir.
-// - Tiene suscripción → /billing/sus/{codigo} (conserva ?id= de Wompi)
+// - Tiene suscripción → /billing/sus/{codigo}
 // - No tiene (o error) → /menus/{codigo}/planes. React se queda cargando
 //   indefinidamente en ese caso; aquí se manda a elegir plan.
 
 class SuscripcionPage extends StatefulWidget {
-  const SuscripcionPage({super.key, required this.menuId, this.wompiTxId});
+  const SuscripcionPage({super.key, required this.menuId});
   final String menuId;
-  final String? wompiTxId;
 
   @override
   State<SuscripcionPage> createState() => _SuscripcionPageState();
@@ -30,10 +29,7 @@ class _SuscripcionPageState extends State<SuscripcionPage> {
       if (!mounted) return;
       final id = sub?['id'];
       if (id != null) {
-        final tx = widget.wompiTxId;
-        context.replace(
-          '/billing/sus/$id${tx != null ? '?id=${Uri.encodeQueryComponent(tx)}' : ''}',
-        );
+        context.replace('/billing/sus/$id');
       } else {
         context.replace('/menus/${widget.menuId}/planes');
       }
