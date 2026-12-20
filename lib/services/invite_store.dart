@@ -9,8 +9,9 @@ class InviteStore {
 
   static const _key = 'inv_ref';
 
+  /// Código del enlace de invitación del menú; distingue mayúsculas, así que se guarda tal cual.
   static Future<void> save(String code) async {
-    final clean = code.trim().toUpperCase();
+    final clean = code.trim();
     if (clean.isEmpty) return;
     await _storage.write(key: _key, value: clean);
   }

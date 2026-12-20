@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../shared/app_colors.dart';
+import '../../../../../shared/confirmar_dialog.dart';
 import '../../../editor/live/editor_models.dart';
 import 'categorias_edicion.dart';
 
@@ -36,22 +37,16 @@ class _FilaCategoriaState extends State<FilaCategoria> {
   }
 
   Future<void> _eliminar() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Eliminar categoría'),
-        content: Text('¿Eliminar "${widget.cat.name}" y sus productos? Esta acción no se puede deshacer.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.kRed),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Eliminar'),
-          ),
-        ],
+    final ok = await confirmar(
+      context,
+      Confirmacion(
+        '¿Eliminar categoría?',
+        '"${widget.cat.name}" y todos sus productos se eliminarán. Esta acción no se puede deshacer.',
+        'Eliminar',
+        peligro: true,
       ),
     );
-    if (ok == true) widget.c.eliminar(widget.cat);
+    if (ok) widget.c.eliminar(widget.cat);
   }
 
   @override

@@ -13,12 +13,10 @@ void main() {
       'diasRecompensa': 7,
       'desbloqueado': true,
       'estadoRecompensa': 'APLICADO',
-      'menuCodigoAplicado': 'Menu00000001',
     });
     expect(l.codigo, 'Ab12Cd34Ef56');
     expect(l.aplicado, isTrue);
     expect(l.disponible, isFalse);
-    expect(l.menuCodigoAplicado, 'Menu00000001');
   });
 
   test('requestId cumple el patrón del backend y no se repite', () {

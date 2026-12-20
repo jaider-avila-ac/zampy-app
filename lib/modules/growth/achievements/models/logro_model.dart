@@ -9,9 +9,8 @@ class LogroModel {
   final int     diasRecompensa;
   final bool    desbloqueado;
   final String? desbloqueadoEn; // ISO date
-  final String? estadoRecompensa; // 'DISPONIBLE' | 'APLICADO'
+  final String? estadoRecompensa; // 'BLOQUEADO' | 'DISPONIBLE' | 'APLICADO'
   final String? aplicadoEn;
-  final String? menuCodigoAplicado;
 
   const LogroModel({
     required this.codigo,
@@ -25,7 +24,6 @@ class LogroModel {
     this.desbloqueadoEn,
     this.estadoRecompensa,
     this.aplicadoEn,
-    this.menuCodigoAplicado,
   });
 
   bool get disponible => estadoRecompensa == 'DISPONIBLE';
@@ -43,6 +41,5 @@ class LogroModel {
         desbloqueadoEn:     json['desbloqueadoEn']?.toString(),
         estadoRecompensa:   json['estadoRecompensa'] as String?,
         aplicadoEn:         json['aplicadoEn']?.toString(),
-        menuCodigoAplicado: json['menuCodigoAplicado'] as String?,
       );
 }

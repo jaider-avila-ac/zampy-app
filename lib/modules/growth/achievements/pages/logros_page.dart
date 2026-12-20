@@ -7,35 +7,60 @@ import '../../../../shared/app_colors.dart';
 import '../../../../shared/app_header.dart';
 import '../../../../components/layout/sidebar.dart';
 import '../../../../shared/responsive.dart';
+import '../../../../services/mis_menus_service.dart';
+import '../../../dashboard/models/dashboard_models.dart';
 
-// Equivalente a src/modules/growth/achievements/pages/LogrosPage.jsx
+// Equivalente a src/modules/growth/achievements/pages/LogrosPage.jsx (/menus/:codigo/logros).
+// Los logros son de este menú: su progreso y sus días, que solo el dueño aplica a este mismo menú.
 
-class LogrosPage extends StatelessWidget {
-  const LogrosPage({super.key});
+class LogrosPage extends StatefulWidget {
+  const LogrosPage({super.key, required this.codigo});
+
+  /// Código del menú.
+  final String codigo;
+
+  @override
+  State<LogrosPage> createState() => _LogrosPageState();
+}
+
+class _LogrosPageState extends State<LogrosPage> {
+  MenuResumen? _menu;
+
+  @override
+  void initState() {
+    super.initState();
+    // nombre del menú y si quien mira es el dueño (solo el dueño aplica los días)
+    MisMenusService.getResumen(widget.codigo).then((m) {
+      if (mounted) setState(() => _menu = m);
+    }).catchError((_) {});
+  }
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => UseLogros()..load(),
-      child: const _LogrosView(),
+      create: (_) => UseLogros(widget.codigo)..load(),
+      child: _LogrosView(codigo: widget.codigo, menu: _menu),
     );
   }
 }
 
 class _LogrosView extends StatelessWidget {
-  const _LogrosView();
+  const _LogrosView({required this.codigo, required this.menu});
+  final String codigo;
+  final MenuResumen? menu;
 
   void _goBack(BuildContext context) {
     if (GoRouter.of(context).canPop()) {
       GoRouter.of(context).pop();
     } else {
-      context.go('/');
+      context.go('/menus/$codigo');
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final ctrl = context.watch<UseLogros>();
+    final esDueno = menu?.esPropio == true;
 
     return PopScope(
       canPop: false,
@@ -44,7 +69,7 @@ class _LogrosView extends StatelessWidget {
         backgroundColor: AppColors.kBgPage,
         drawer: const AppSidebar(),
         appBar: AppHeader(
-          title: 'Logros',
+          title: menu != null && menu!.nombre.isNotEmpty ? 'Logros · ${menu!.nombre}' : 'Logros',
           actions: [
             if (ctrl.desbloqueados.isNotEmpty)
               Padding(
@@ -88,7 +113,7 @@ class _LogrosView extends StatelessWidget {
             // Mensajes y aplicar días a un menú
             SliverPadding(
               padding: contenidoPadding(context, horizontal: 20, top: 0, bottom: 0),
-              sliver: SliverToBoxAdapter(child: _Avisos(ctrl: ctrl)),
+              sliver: SliverToBoxAdapter(child: _Avisos(ctrl: ctrl, esDueno: esDueno)),
             ),
 
             // Cargando
@@ -148,10 +173,9 @@ class _LogrosView extends StatelessWidget {
                             padding: const EdgeInsets.only(bottom: 8),
                             child: LogroCard(
                               logro: l,
-                              selectable: l.disponible,
+                              selectable: esDueno && l.disponible,
                               selected: ctrl.selected.contains(l.codigo),
                               onSelect: () => ctrl.toggleSelected(l.codigo),
-                              menuNombre: ctrl.nombreMenu(l.menuCodigoAplicado),
                             ),
                           )),
                     ],
@@ -169,8 +193,9 @@ class _LogrosView extends StatelessWidget {
 // ── Avisos y aplicar recompensas ──────────────────────────────────────────────
 
 class _Avisos extends StatelessWidget {
-  const _Avisos({required this.ctrl});
+  const _Avisos({required this.ctrl, required this.esDueno});
   final UseLogros ctrl;
+  final bool esDueno;
 
   @override
   Widget build(BuildContext context) {
@@ -201,7 +226,14 @@ class _Avisos extends StatelessWidget {
             border: const Color(0xFFC7D2FE),
             texto: ctrl.success,
           ),
-        if (ctrl.disponibles.isNotEmpty)
+        if (ctrl.disponibles.isNotEmpty && !esDueno)
+          const _Mensaje(
+            color: AppColors.kTextSecondary,
+            bg: Color(0xFFF8FAFC),
+            border: Color(0xFFE2E8F0),
+            texto: 'Este menú tiene días por aplicar. Solo el dueño del menú puede aplicarlos.',
+          ),
+        if (ctrl.disponibles.isNotEmpty && esDueno)
           Container(
             margin: const EdgeInsets.only(bottom: 16),
             padding: const EdgeInsets.all(16),
@@ -213,37 +245,34 @@ class _Avisos extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text('Aplicar días a un menú',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF1E1B4B))),
-                const SizedBox(height: 2),
-                const Text('Selecciona recompensas completas. Después no se pueden trasladar.',
-                    style: TextStyle(fontSize: 12, color: Color(0xFF4338CA))),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  // initialValue solo se lee al crear el campo: se recrea al llegar los menús
-                  key: ValueKey('${ctrl.menus.length}-${ctrl.menuCodigo}'),
-                  initialValue: ctrl.menuCodigo,
-                  isExpanded: true,
-                  hint: const Text('Selecciona un menú', style: TextStyle(fontSize: 13)),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    filled: true,
-                    fillColor: Colors.white,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFFC7D2FE)),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Aplicar días a este menú',
+                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF1E1B4B))),
+                          SizedBox(height: 2),
+                          Text('Selecciona las recompensas que quieres usar. Después no se pueden deshacer.',
+                              style: TextStyle(fontSize: 12, color: Color(0xFF4338CA))),
+                        ],
+                      ),
                     ),
-                  ),
-                  items: [
-                    for (final m in ctrl.menus)
-                      DropdownMenuItem(
-                        value: m.codigo,
-                        child: Text(m.nombre.isNotEmpty ? m.nombre : m.slug,
-                            overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+                    if (ctrl.selected.length < ctrl.disponibles.length)
+                      TextButton(
+                        onPressed: ctrl.applying ? null : ctrl.seleccionarTodo,
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xFF4338CA),
+                          minimumSize: const Size(0, 28),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                        ),
+                        child: const Text('Elegir todas',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700,
+                                decoration: TextDecoration.underline)),
                       ),
                   ],
-                  onChanged: ctrl.applying ? null : ctrl.setMenu,
                 ),
                 const SizedBox(height: 10),
                 FilledButton(
@@ -326,7 +355,8 @@ class _InfoBanner extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
         ),
         child: const Text(
-          'Los días ganados quedan disponibles hasta que elijas el menú donde quieres aplicarlos.',
+          'El progreso es solo de este menú: sus visitas, sus "me encanta", sus reseñas y las '
+          'invitaciones hechas con su enlace. Los días que gane se aplican a este mismo menú.',
           style: TextStyle(fontSize: 12, color: Color(0xFF4338CA), height: 1.5),
         ),
       );

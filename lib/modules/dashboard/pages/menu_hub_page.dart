@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../../components/layout/sidebar.dart';
 import '../../../services/mis_menus_service.dart';
 import '../../../shared/app_colors.dart';
+import '../../../shared/confirmar_dialog.dart';
+import '../../menu/public/edicion/cabecera/publicacion.dart' show confirmacionDespublicar;
 import '../../../shared/app_header.dart';
 import '../components/delete_menu_modal.dart';
 import '../components/menu_steps.dart';
@@ -65,27 +67,7 @@ class _MenuHubPageState extends State<MenuHubPage> {
   Future<void> _unpublish() async {
     final menu = _menu;
     if (menu == null || _unpublishing) return;
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Despublicar menú'),
-        content: Text(
-          'El menú "${menu.nombre}" dejará de ser visible para los clientes. '
-          'Podrás volver a publicarlo después.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Despublicar'),
-          ),
-        ],
-      ),
-    );
-    if (confirm != true || !mounted) return;
+    if (!await confirmar(context, confirmacionDespublicar) || !mounted) return;
 
     setState(() => _unpublishing = true);
     try {
@@ -380,6 +362,21 @@ class _MenuHubPageState extends State<MenuHubPage> {
           icon: Icons.upload_outlined,
           label: 'Plan y visibilidad',
           onTap: () => context.push('/menus/${menu.codigo}/edit?tab=publish'),
+        ),
+      );
+      // los logros y las invitaciones son de cada menú (su progreso y sus días solo valen para este menú)
+      actions.add(
+        _HubAction(
+          icon: Icons.emoji_events_outlined,
+          label: 'Logros',
+          onTap: () => context.push('/menus/${menu.codigo}/logros'),
+        ),
+      );
+      actions.add(
+        _HubAction(
+          icon: Icons.person_add_alt_outlined,
+          label: 'Invitaciones',
+          onTap: () => context.push('/menus/${menu.codigo}/invitaciones'),
         ),
       );
       if (menu.esPropio) {

@@ -6,7 +6,10 @@ import '../../../../../services/live_editor_service.dart';
 import '../../../../../shared/app_colors.dart';
 import '../../../../growth/achievements/components/logros_aplicados_section.dart';
 import '../../../../subscription/components/subscription_banners.dart';
+import '../../../public/edicion/cabecera/publicacion.dart' show despublicarMenu;
 import '../editor_models.dart';
+import '../requisitos_publicar.dart';
+import 'limite_productos_card.dart';
 
 class PublishLiveTab extends StatefulWidget {
   const PublishLiveTab({
@@ -49,62 +52,35 @@ class _PublishLiveTabState extends State<PublishLiveTab> {
     if (mounted) setState(() => _slugTaken = !ok);
   }
 
-  bool get _hasLogo => (widget.menu.info.logoUrl ?? '').isNotEmpty;
-  bool get _hasBanner => (widget.menu.info.bannerUrl ?? '').isNotEmpty;
-  bool get _hasContact => [
-    widget.menu.info.phone,
-    widget.menu.info.whatsapp,
-    widget.menu.info.email,
-  ].any((v) => (v ?? '').trim().isNotEmpty);
-  bool get _hasCategories => widget.menu.categories.isNotEmpty;
-  bool get _hasProducts => widget.menu.products.isNotEmpty;
+  List<String> get _faltantes => requisitosFaltantes(widget.menu, slugOcupado: _slugTaken);
+  bool get _canPublish => _faltantes.isEmpty;
 
-  // La foto del producto ya no es obligatoria (el menú muestra el logo como respaldo):
-  // un producto solo está "incompleto" si le falta el precio.
-  List<LiveProduct> get _incomplete =>
-      widget.menu.products.where((p) => p.price <= 0).toList();
-
-  bool get _canPublish =>
-      _hasLogo &&
-      _hasBanner &&
-      _hasContact &&
-      _hasCategories &&
-      _hasProducts &&
-      _incomplete.isEmpty &&
-      !_slugTaken;
+  // El aviso va ANTES de recargar: onChanged() recarga el editor y desmonta esta pestaña.
+  void _error(Object e) {
+    if (mounted) widget.onSnack(e.toString().replaceFirst('Exception: ', ''), error: true);
+  }
 
   Future<void> _publish({bool trial = false}) async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
       await LiveEditorService.publish(widget.menu.codigo, trial: trial);
+      if (mounted) widget.onSnack('¡Menú publicado! Ya está visible para tus clientes.');
       await widget.onChanged();
-      if (mounted) widget.onSnack('Menú publicado.');
     } catch (e) {
-      if (mounted) {
-        widget.onSnack(
-          e.toString().replaceFirst('Exception: ', ''),
-          error: true,
-        );
-      }
+      // el backend dice exactamente qué falta (ubicación, portada, cupos del plan…): se muestra tal cual
+      _error(e);
+      if (mounted && !widget.menu.tieneAcceso) context.push('/menus/${widget.menu.codigo}/planes');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _unpublish() async {
+    if (_busy) return;
     setState(() => _busy = true);
     try {
-      await LiveEditorService.unpublish(widget.menu.codigo);
-      await widget.onChanged();
-      if (mounted) widget.onSnack('Menú despublicado.');
-    } catch (e) {
-      if (mounted) {
-        widget.onSnack(
-          e.toString().replaceFirst('Exception: ', ''),
-          error: true,
-        );
-      }
+      if (await despublicarMenu(context, widget.menu.codigo)) await widget.onChanged();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -118,16 +94,13 @@ class _PublishLiveTabState extends State<PublishLiveTab> {
         widget.menu.codigo,
         _coupon.text.trim().toUpperCase(),
       );
-      await widget.onChanged();
-      _coupon.clear();
-      if (mounted) widget.onSnack('Cupón aplicado: $dias días.');
-    } catch (e) {
       if (mounted) {
-        widget.onSnack(
-          e.toString().replaceFirst('Exception: ', ''),
-          error: true,
-        );
+        _coupon.clear();
+        widget.onSnack('Cupón aplicado: $dias días.');
       }
+      await widget.onChanged();
+    } catch (e) {
+      _error(e);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -230,6 +203,7 @@ class _PublishLiveTabState extends State<PublishLiveTab> {
           ),
         ),
         const SizedBox(height: 12),
+        LimiteProductosCard(menu: widget.menu),
         if (!widget.menu.publicado && !_canPublish) _requirementsCard(),
         if (!widget.menu.publicado && _canPublish)
           FilledButton.icon(
@@ -265,44 +239,47 @@ class _PublishLiveTabState extends State<PublishLiveTab> {
         if (widget.menu.logrosDias != null && widget.menu.logrosDias! > 0) ...[
           const SizedBox(height: 10),
           OutlinedButton.icon(
-            onPressed: () => context.push('/logros'),
+            onPressed: () => context.push('/menus/${widget.menu.codigo}/logros'),
             icon: const Icon(Icons.emoji_events_outlined, size: 16),
             label: Text(
               'Aplicar logros (${widget.menu.logrosDias} días disponibles)',
             ),
           ),
         ],
-        const SizedBox(height: 18),
-        const Text(
-          'Cupón',
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _coupon,
-                textCapitalization: TextCapitalization.characters,
-                decoration: const InputDecoration(
-                  hintText: 'Código de cupón',
-                  isDense: true,
-                  border: OutlineInputBorder(),
+        // con un cupón ya reclamado no se pide otro: se ve en el resumen de arriba
+        if (!widget.menu.tieneBeneficio) ...[
+          const SizedBox(height: 18),
+          const Text(
+            'Cupón',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _coupon,
+                  textCapitalization: TextCapitalization.characters,
+                  decoration: const InputDecoration(
+                    hintText: 'Código de cupón',
+                    isDense: true,
+                    border: OutlineInputBorder(),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 8),
-            FilledButton(
-              onPressed: _busy ? null : _applyCoupon,
-              child: const Text('Aplicar'),
-            ),
-          ],
-        ),
+              const SizedBox(width: 8),
+              FilledButton(
+                onPressed: _busy ? null : _applyCoupon,
+                child: const Text('Aplicar'),
+              ),
+            ],
+          ),
+        ],
         if (widget.menu.pendingCheckout) ...[
           const SizedBox(height: 12),
           const Text(
             'Hay un pago pendiente de confirmación. Espera unos segundos o revisa tu suscripción.',
-            style: TextStyle(fontSize: 11, color: Colors.orange),
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.kBlueDark),
           ),
         ],
         LogrosAplicadosSection(menuCodigo: widget.menu.codigo),
@@ -311,22 +288,12 @@ class _PublishLiveTabState extends State<PublishLiveTab> {
   }
 
   Widget _requirementsCard() {
-    final missing = <String>[
-      if (!_hasLogo) 'Sube el logo.',
-      if (!_hasBanner) 'Sube la portada.',
-      if (!_hasContact) 'Agrega teléfono, WhatsApp o correo.',
-      if (!_hasCategories) 'Agrega al menos una categoría.',
-      if (!_hasProducts) 'Agrega al menos un producto.',
-      if (_slugTaken) 'El link ya está publicado por otro negocio.',
-      for (final p in _incomplete.take(6))
-        'Ponle precio a "${p.name}".',
-    ];
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFBEB),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFFDE68A)),
+        border: Border.all(color: const Color(0xFFCBD5E1)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -336,12 +303,12 @@ class _PublishLiveTabState extends State<PublishLiveTab> {
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 6),
-          for (final m in missing)
+          for (final m in _faltantes)
             Padding(
               padding: const EdgeInsets.only(bottom: 3),
               child: Text(
                 '• $m',
-                style: const TextStyle(fontSize: 11, color: Color(0xFF92400E)),
+                style: const TextStyle(fontSize: 12, color: AppColors.kTextSecondary),
               ),
             ),
         ],

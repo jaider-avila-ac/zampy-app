@@ -21,8 +21,11 @@ class _LogrosAplicadosSectionState extends State<LogrosAplicadosSection> {
   @override
   void initState() {
     super.initState();
-    LogroService.aplicadosDelMenu(widget.menuCodigo).then((data) {
-      if (mounted) setState(() => _logros = data);
+    // logros de este menú cuyos días ya se aplicaron
+    LogroService.delMenu(widget.menuCodigo).then((data) {
+      if (mounted) {
+        setState(() => _logros = data.where((l) => l['estadoRecompensa'] == 'APLICADO').toList());
+      }
     }).catchError((_) {});
   }
 

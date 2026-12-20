@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../services/suscripcion_service.dart';
 import '../../../shared/app_colors.dart';
+import '../../../shared/confirmar_dialog.dart';
 import '../../../shared/wompi_card_form.dart';
 
 // Equivalente a src/modules/subscription/components/AutoChargeSection.jsx en React.
@@ -127,27 +128,16 @@ class _AutoChargeSectionState extends State<AutoChargeSection> {
   }
 
   Future<void> _eliminar() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Eliminar tarjeta'),
-        content: const Text(
-          '¿Eliminar la tarjeta guardada y desactivar el cobro automático?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.kRed),
-            child: const Text('Eliminar'),
-          ),
-        ],
+    final ok = await confirmar(
+      context,
+      const Confirmacion(
+        '¿Eliminar la tarjeta guardada?',
+        'Se desactivará el cobro automático. Podrás guardar una tarjeta de nuevo cuando quieras.',
+        'Eliminar tarjeta',
+        peligro: true,
       ),
     );
-    if (ok != true || !mounted) return;
+    if (!ok || !mounted) return;
     setState(() {
       _error = null;
       _deleting = true;

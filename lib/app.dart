@@ -185,12 +185,18 @@ GoRouter _buildRouter(AuthContext auth) {
         path: '/repartidor/:codigo',
         builder: (context, state) => RepartidorPage(codigo: state.pathParameters['codigo'] ?? ''),
       ),
-      GoRoute(path: '/logros', builder: (context, state) => const LogrosPage()),
-      GoRoute(path: '/pedidos', builder: (context, state) => const PedidosPage()),
+      // logros e invitaciones son de cada menú (antes eran de la cuenta); las rutas viejas van a "Mis menús"
       GoRoute(
-        path: '/invitaciones',
-        builder: (context, state) => const InvitacionesPage(),
+        path: '/menus/:codigo/logros',
+        builder: (context, state) => LogrosPage(codigo: state.pathParameters['codigo'] ?? ''),
       ),
+      GoRoute(
+        path: '/menus/:codigo/invitaciones',
+        builder: (context, state) => InvitacionesPage(codigo: state.pathParameters['codigo'] ?? ''),
+      ),
+      GoRoute(path: '/logros', redirect: (context, state) => '/menus'),
+      GoRoute(path: '/invitaciones', redirect: (context, state) => '/menus'),
+      GoRoute(path: '/pedidos', builder: (context, state) => const PedidosPage()),
       GoRoute(
         path: '/settings',
         builder: (context, state) => const SettingsPage(),

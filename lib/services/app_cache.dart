@@ -52,8 +52,6 @@ class AppCache {
   static void clearUserData() {
     const userKeys = [
       'notifications',
-      'logros',
-      'invitaciones',
       'mis_menus',
       'mis_colaboraciones',
       'dispositivos',
@@ -62,5 +60,7 @@ class AppCache {
     for (final k in userKeys) {
       _store.remove(k);
     }
+    // logros e invitaciones son de cada menú: su caché va por código ('logros:{código}')
+    _store.removeWhere((k, _) => k.startsWith('logros:') || k.startsWith('invitaciones:'));
   }
 }

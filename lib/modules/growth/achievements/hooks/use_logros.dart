@@ -1,25 +1,26 @@
 import 'package:flutter/material.dart';
 import '../../../../services/app_cache.dart';
 import '../../../../services/logro_service.dart';
-import '../../../../services/mis_menus_service.dart';
-import '../../../explore/models/explore_models.dart';
 import '../models/logro_model.dart';
 
-// Equivalente a src/modules/growth/achievements/hooks/useLogros.js + la lógica de aplicar de LogrosPage.jsx
-
-const _cacheKey = 'logros';
+// Equivalente a src/modules/growth/achievements/hooks/useLogros.js + la lógica de aplicar de LogrosPage.jsx.
+// Los logros son de un menú: su progreso y sus días, que solo se aplican a ese mismo menú (solo el dueño).
 
 String _msg(Object e) => e.toString().replaceFirst('Exception: ', '');
 
 class UseLogros extends ChangeNotifier {
+  UseLogros(this.menuCodigo);
+
+  /// Código del menú dueño de estos logros.
+  final String menuCodigo;
+  String get _cacheKey => 'logros:$menuCodigo';
+
   List<LogroModel> _logros  = [];
   bool             _loading = true;
   bool             _error   = false;
   bool             _disposed = false;
 
-  // Aplicar recompensas
-  List<TarjetaMenu> _menus = [];
-  String?           _menuCodigo;
+  // Aplicar recompensas al menú
   final Set<String> _selected = {};
   bool              _applying = false;
   String            _actionError = '';
@@ -36,22 +37,11 @@ class UseLogros extends ChangeNotifier {
   List<LogroModel> get pendientes    => _logros.where((l) => !l.desbloqueado).toList();
   List<LogroModel> get disponibles   => desbloqueados.where((l) => l.disponible).toList();
 
-  List<TarjetaMenu> get menus       => _menus;
-  String?           get menuCodigo  => _menuCodigo;
-  Set<String>       get selected    => _selected;
-  bool              get applying    => _applying;
-  String            get actionError => _actionError;
-  String            get success     => _success;
-  bool get puedeAplicar => _menuCodigo != null && _selected.isNotEmpty && !_applying;
-
-  /// Nombre del menú propio con ese código (para "Aplicado · Mi menú").
-  String? nombreMenu(String? codigo) {
-    if (codigo == null) return null;
-    for (final m in _menus) {
-      if (m.codigo == codigo) return m.nombre.isNotEmpty ? m.nombre : m.slug;
-    }
-    return null;
-  }
+  Set<String> get selected    => _selected;
+  bool        get applying    => _applying;
+  String      get actionError => _actionError;
+  String      get success     => _success;
+  bool get puedeAplicar => _selected.isNotEmpty && !_applying;
 
   void _notify() {
     if (!_disposed) notifyListeners();
@@ -68,12 +58,12 @@ class UseLogros extends ChangeNotifier {
     }
     _error = false;
     _notify();
-    await Future.wait([_loadLogros(), _loadMenus()]);
+    await _loadLogros();
   }
 
   Future<void> _loadLogros() async {
     try {
-      final raw = await LogroService.miProgreso();
+      final raw = await LogroService.delMenu(menuCodigo);
       AppCache.set(_cacheKey, raw);
       _logros = raw.map(LogroModel.fromJson).toList();
       _error = false;
@@ -86,18 +76,6 @@ class UseLogros extends ChangeNotifier {
     _notify();
   }
 
-  // Solo los menús propios: "Mis menús" no incluye las colaboraciones.
-  Future<void> _loadMenus() async {
-    try {
-      final data = await MisMenusService.getTarjetas();
-      _menus = data.items;
-      if (_menus.length == 1) _menuCodigo = _menus.first.codigo;
-    } catch (_) {
-      _actionError = 'No se pudieron cargar tus menús.';
-    }
-    _notify();
-  }
-
   Future<void> refetch() async {
     _loading = _logros.isEmpty;
     _error = false;
@@ -105,21 +83,22 @@ class UseLogros extends ChangeNotifier {
     await _loadLogros();
   }
 
-  void setMenu(String? codigo) {
-    _menuCodigo = codigo;
-    _notify();
-  }
-
   void toggleSelected(String codigo) {
     if (!_selected.remove(codigo)) _selected.add(codigo);
     _notify();
   }
 
+  void seleccionarTodo() {
+    _selected
+      ..clear()
+      ..addAll(disponibles.map((l) => l.codigo));
+    _notify();
+  }
+
   Future<void> aplicar() async {
-    final menu = _menuCodigo;
-    if (menu == null || _selected.isEmpty || _applying) return;
+    if (_selected.isEmpty || _applying) return;
     final ordenados = [..._selected]..sort();
-    final key = '$menu:${ordenados.join(',')}';
+    final key = ordenados.join(',');
     if (_operationKey != key) {
       _operationKey = key;
       _requestId = LogroService.nuevoRequestId();
@@ -129,9 +108,9 @@ class UseLogros extends ChangeNotifier {
     _success = '';
     _notify();
     try {
-      final r = await LogroService.aplicar(menu, ordenados, _requestId);
+      final r = await LogroService.aplicar(menuCodigo, ordenados, _requestId);
       final dias = (r['diasAplicados'] as num?)?.toInt() ?? 0;
-      _success = '$dias días aplicados correctamente.';
+      _success = '$dias días aplicados a este menú.';
       _operationKey = '';
       _requestId = '';
       _selected.clear();

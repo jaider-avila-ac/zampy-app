@@ -23,9 +23,9 @@ void main() {
     expect(calculateOrderTotal(items), 45000);
   });
 
-  test('la clave es igual a la de React (productId__size__ing__ext__grupos__nota)', () {
+  test('la clave es igual a la de React (productId__size__cantidad__ing__ext__grupos__nota)', () {
     expect(buildOrderItemKey(_item(ing: ['b', 'a'], size: 'S', note: ' sin sal ')),
-        'P1__S__a,b____G1:Papas__sin sal');
+        'P1__S____a,b____G1:Papas__sin sal');
   });
 
   test('payload del pedido incluye desglose y tamaño', () {

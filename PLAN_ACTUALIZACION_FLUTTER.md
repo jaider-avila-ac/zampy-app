@@ -1802,6 +1802,16 @@ Estados permitidos: **PENDIENTE**, **EN PROCESO**, **BLOQUEADA**, **COMPLETADA**
 - Pruebas: analyze sin errores; 82 tests OK; 2 rutas verificadas (401 sin sesión).
 - Problemas/limitaciones: sin prueba E2E con una cuenta de repartidor real.
 
+### Puesta al día con la web (2026-12-20)
+- Alcance: web `586f3f6` (2026-11-10, último punto portado) → `707bc36` (2026-11-28); backend hasta `38cf30f`.
+- Logros e invitaciones por menú (`707bc36`): rutas `/menus/:codigo/logros` e `/menus/:codigo/invitaciones`, accesos en el hub, solo el dueño aplica días o cambia el enlace, código de invitación sin pasar a mayúsculas.
+- Publicar (`66378a9`): requisito de ubicación (`requisitos_publicar.dart`), aviso de límite alcanzado/superado (`limite_productos_card.dart`), motivo del backend al fallar, sin pedir otro cupón si ya hay uno.
+- Confirmaciones (`7bd6d3a`, `9da83dc`): despublicar, eliminar categoría, producto y tarjeta usan `confirmar()` con los textos de React; la pestaña Publicar despublicaba sin preguntar.
+- Sin cambios necesarios: Safari (`1e8918c`), datos de ejemplo del tema (`9db658a`, Flutter ya usaba solo los del menú) y el proxy de imágenes (`707f1bd`).
+- Error propio corregido: los avisos de publicar, despublicar y cupón se pedían después de recargar, con la pestaña ya desmontada, y no se veían.
+- Pruebas: `test/publicar_test.dart` nuevo; la de la clave del carrito estaba desactualizada (faltaba la cantidad).
+- Limitaciones: sin prueba en un dispositivo con sesión real.
+
 ### Fase 17 — QA final
 - Estado: PENDIENTE.
 - Archivos modificados: —

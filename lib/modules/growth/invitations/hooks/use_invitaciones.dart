@@ -3,12 +3,18 @@ import 'package:flutter/services.dart';
 import '../../../../services/app_cache.dart';
 import '../../../../services/invitacion_service.dart';
 
-// Equivalente a src/modules/growth/invitations/hooks/useInvitaciones.js
+// Equivalente a src/modules/growth/invitations/hooks/useInvitaciones.js. Las invitaciones son de un menú:
+// el enlace es del menú y cada invitación completada suma a los logros de ese menú.
 
 const _appBase  = 'https://app.zammpy.com';
-const _cacheKey = 'invitaciones';
 
 class UseInvitaciones extends ChangeNotifier {
+  UseInvitaciones(this.menuCodigo);
+
+  /// Código del menú dueño del enlace.
+  final String menuCodigo;
+  String get _cacheKey => 'invitaciones:$menuCodigo';
+
   Map<String, dynamic>? _estado;
   bool    _loading  = true;
   bool    _toggling = false;
@@ -41,7 +47,7 @@ class UseInvitaciones extends ChangeNotifier {
     }
 
     try {
-      final data = await InvitacionService.getEstado();
+      final data = await InvitacionService.getEstado(menuCodigo);
       AppCache.set(_cacheKey, data);
       _estado = data;
     } catch (e) {
@@ -67,7 +73,7 @@ class UseInvitaciones extends ChangeNotifier {
     _error    = '';
     notifyListeners();
     try {
-      final r = await InvitacionService.toggleActivo();
+      final r = await InvitacionService.toggleActivo(menuCodigo);
       _estado = {
         ...(_estado ?? {}),
         'invActivo': r['invActivo'],

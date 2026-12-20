@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../services/live_editor_service.dart';
+import '../../../../../shared/confirmar_dialog.dart';
 import '../../models/public_menu_model.dart';
 import '../comun/guardar.dart';
 import '../edicion_menu.dart';
@@ -42,22 +43,16 @@ List<OpcionProductoMenu> accionesProducto(
   }
 
   Future<void> eliminar() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Eliminar producto'),
-        content: Text('¿Eliminar "${producto.name}"? Esta acción no se puede deshacer.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Eliminar'),
-          ),
-        ],
+    final ok = await confirmar(
+      context,
+      Confirmacion(
+        '¿Eliminar producto?',
+        '"${producto.name}" se eliminará del menú. Esta acción no se puede deshacer.',
+        'Eliminar',
+        peligro: true,
       ),
     );
-    if (ok == true) await ahora(() => LiveEditorService.deleteProduct(codigo, producto.id), 'Producto eliminado');
+    if (ok) await ahora(() => LiveEditorService.deleteProduct(codigo, producto.id), 'Producto eliminado');
   }
 
   final oculto = !producto.isVisible;

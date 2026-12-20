@@ -243,6 +243,8 @@ class LiveSubscription {
   final int? diasRestantes;
   final bool trialUsado;
   final bool pedidosHabilitados;
+  // lo decide el backend (cupos del plan): false = no cabe ni un producto más
+  final bool puedeCrearProducto;
 
   const LiveSubscription({
     this.estado = '',
@@ -253,6 +255,7 @@ class LiveSubscription {
     this.diasRestantes,
     this.trialUsado = false,
     this.pedidosHabilitados = false,
+    this.puedeCrearProducto = true,
   });
 
   factory LiveSubscription.fromJson(Map<String, dynamic>? j) {
@@ -266,6 +269,7 @@ class LiveSubscription {
       diasRestantes: (j['diasRestantes'] as num?)?.toInt(),
       trialUsado: j['trialUsado'] == true,
       pedidosHabilitados: j['pedidosHabilitados'] == true,
+      puedeCrearProducto: j['puedeCrearProductoSinImagenes'] != false,
     );
   }
 
@@ -354,7 +358,8 @@ class LiveMenu {
       status: j['status'] as String? ?? 'draft',
       esPropio: j['esPropio'] == true,
       miRol: j['miRol'] as String?,
-      info: LiveInfo.fromJson(info),
+      // la ubicación viene en el info y también en la raíz del menú (la que usa React)
+      info: LiveInfo.fromJson({if (j['ubicacion'] is Map) 'ubicacion': j['ubicacion'], ...info}),
       subscription: LiveSubscription.fromJson(
         j['subscription'] is Map
             ? Map<String, dynamic>.from(j['subscription'] as Map)

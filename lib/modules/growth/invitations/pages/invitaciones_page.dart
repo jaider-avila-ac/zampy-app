@@ -7,27 +7,51 @@ import '../../../../shared/app_colors.dart';
 import '../../../../shared/app_header.dart';
 import '../../../../components/layout/sidebar.dart';
 import '../../../../shared/responsive.dart';
+import '../../../../services/mis_menus_service.dart';
+import '../../../dashboard/models/dashboard_models.dart';
 
-// Equivalente a src/modules/growth/invitations/pages/InvitacionesPage.jsx
+// Equivalente a src/modules/growth/invitations/pages/InvitacionesPage.jsx (/menus/:codigo/invitaciones).
+// El enlace es de este menú y cada invitación completada suma a sus logros; solo el dueño lo activa o desactiva.
 
-class InvitacionesPage extends StatelessWidget {
-  const InvitacionesPage({super.key});
+class InvitacionesPage extends StatefulWidget {
+  const InvitacionesPage({super.key, required this.codigo});
+
+  /// Código del menú.
+  final String codigo;
+
+  @override
+  State<InvitacionesPage> createState() => _InvitacionesPageState();
+}
+
+class _InvitacionesPageState extends State<InvitacionesPage> {
+  MenuResumen? _menu;
+
+  @override
+  void initState() {
+    super.initState();
+    MisMenusService.getResumen(widget.codigo).then((m) {
+      if (mounted) setState(() => _menu = m);
+    }).catchError((_) {});
+  }
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => UseInvitaciones()..load(),
-      child: const _InvitacionesView(),
+      create: (_) => UseInvitaciones(widget.codigo)..load(),
+      child: _InvitacionesView(codigo: widget.codigo, menu: _menu),
     );
   }
 }
 
 class _InvitacionesView extends StatelessWidget {
-  const _InvitacionesView();
+  const _InvitacionesView({required this.codigo, required this.menu});
+  final String codigo;
+  final MenuResumen? menu;
 
   @override
   Widget build(BuildContext context) {
     final ctrl = context.watch<UseInvitaciones>();
+    final esDueno = menu?.esPropio == true;
 
     return PopScope(
       canPop: false,
@@ -35,13 +59,15 @@ class _InvitacionesView extends StatelessWidget {
         if (GoRouter.of(context).canPop()) {
           GoRouter.of(context).pop();
         } else {
-          context.go('/');
+          context.go('/menus/$codigo');
         }
       },
       child: Scaffold(
         backgroundColor: AppColors.kBgPage,
         drawer: const AppSidebar(),
-        appBar: const AppHeader(title: 'Invitaciones'),
+        appBar: AppHeader(
+          title: menu != null && menu!.nombre.isNotEmpty ? 'Invitaciones · ${menu!.nombre}' : 'Invitaciones',
+        ),
         // Recarga deslizando desde arriba (pull-to-refresh)
         body: RefreshIndicator(
           color: AppColors.kBlue,
@@ -54,7 +80,7 @@ class _InvitacionesView extends StatelessWidget {
             children: [
               // Subtítulo
               const Text(
-                'Invita personas y gana días gratis al completar logros',
+                'Invita personas reales y suma a los logros de este menú',
                 style: TextStyle(fontSize: 12, color: AppColors.kTextMuted),
               ),
               const SizedBox(height: 20),
@@ -123,7 +149,7 @@ class _InvitacionesView extends StatelessWidget {
                 const SizedBox(height: 16),
 
                 // Tarjeta enlace
-                _EnlaceCard(ctrl: ctrl),
+                _EnlaceCard(ctrl: ctrl, esDueno: esDueno),
                 const SizedBox(height: 16),
 
                 // Seguimiento de cada invitación
@@ -192,8 +218,9 @@ class _StatCard extends StatelessWidget {
 // ── Tarjeta de enlace ─────────────────────────────────────────────────────────
 
 class _EnlaceCard extends StatelessWidget {
-  const _EnlaceCard({required this.ctrl});
+  const _EnlaceCard({required this.ctrl, required this.esDueno});
   final UseInvitaciones ctrl;
+  final bool esDueno;
 
   @override
   Widget build(BuildContext context) {
@@ -215,7 +242,7 @@ class _EnlaceCard extends StatelessWidget {
             children: [
               const Expanded(
                 child: Text(
-                  'Tu enlace de invitación',
+                  'Enlace de invitación del menú',
                   style: TextStyle(
                     fontSize:   13,
                     fontWeight: FontWeight.w700,
@@ -293,7 +320,8 @@ class _EnlaceCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
 
-          // Botón activar/desactivar
+          // Botón activar/desactivar (solo el dueño del menú)
+          if (esDueno)
           GestureDetector(
             onTap: ctrl.toggling ? null : ctrl.toggle,
             child: AnimatedOpacity(
@@ -449,11 +477,11 @@ class _ComoFunciona extends StatelessWidget {
   final Map<String, dynamic> estado;
 
   List<String> get _pasos => [
-    'Comparte tu enlace; el invitado debe registrar y verificar una cuenta nueva.',
+    'Comparte el enlace de este menú; el invitado debe registrar y verificar una cuenta nueva.',
     'La cuenta debe tener al menos ${estado['antiguedadHoras'] ?? 24} horas para generar progreso válido.',
     'Debe reaccionar a ${estado['reaccionesRequeridas'] ?? 3} menús ajenos distintos, en días diferentes.',
     'El progreso vence a los ${estado['expiraDias'] ?? 90} días y se revierte al retirar una reacción pendiente.',
-    'Las invitaciones válidas permiten desbloquear logros y días.',
+    'Cada invitación válida suma a los logros de invitaciones de este menú, que dan días para este mismo menú.',
   ];
 
   @override

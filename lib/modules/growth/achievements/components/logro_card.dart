@@ -45,16 +45,13 @@ class LogroCard extends StatelessWidget {
     this.selectable = false,
     this.selected = false,
     this.onSelect,
-    this.menuNombre,
   });
 
   final LogroModel logro;
-  // Recompensa DISPONIBLE: se puede marcar para aplicarla a un menú.
+  // Recompensa DISPONIBLE: el dueño la puede marcar para aplicar sus días a este menú.
   final bool selectable;
   final bool selected;
   final VoidCallback? onSelect;
-  // Nombre del menú donde se aplicó (si es uno propio).
-  final String? menuNombre;
 
   @override
   Widget build(BuildContext context) {
@@ -166,14 +163,6 @@ class LogroCard extends StatelessWidget {
                   const SizedBox(width: 4),
                   Text(
                     '· ${_fmtDate(logro.desbloqueadoEn)}',
-                    style: const TextStyle(
-                        fontSize: 12, color: AppColors.kTextMuted),
-                  ),
-                ],
-                if (logro.aplicado && menuNombre != null) ...[
-                  const SizedBox(width: 4),
-                  Text(
-                    '· $menuNombre',
                     style: const TextStyle(
                         fontSize: 12, color: AppColors.kTextMuted),
                   ),
