@@ -394,7 +394,13 @@ class _SuscripcionDetailPageState extends State<SuscripcionDetailPage> {
             children: [
               _Dato('Plan', esTrial ? 'Prueba gratuita' : (tipoPlan ?? '—')),
               if (precio != null && precio != 0)
-                _Dato('Precio', '${fmtCOP(precio as num)} /mes'),
+                _Dato(
+                  'Precio',
+                  [
+                    ?fmtUSD(sus['precioActualUsd'] as num?),
+                    '${fmtCOP(precio as num)} /mes',
+                  ].join(' · '),
+                ),
               if (sus['periodoInicio'] != null)
                 _Dato('Desde', fmtFecha(sus['periodoInicio'] as String?)),
               if (sus['periodoFin'] != null)

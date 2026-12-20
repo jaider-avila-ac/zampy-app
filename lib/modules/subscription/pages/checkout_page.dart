@@ -6,6 +6,7 @@ import '../../../services/suscripcion_service.dart';
 import '../../../shared/app_colors.dart';
 import '../../../shared/responsive.dart';
 import '../../../shared/wompi_card_form.dart';
+import '../utils/sus_format.dart';
 
 // Equivalente a src/modules/subscription/pages/CheckoutPage.jsx en React
 // Steps: select → card-loading-terms → card-terms → processing → success/pending/declined
@@ -55,6 +56,40 @@ class _CheckoutPageState extends State<CheckoutPage> {
   // Error en cualquier paso
   String _error = '';
 
+  // Lo que se va a cobrar: en una renovación el precio contratado; en lo demás, el de hoy del plan
+  String? _planNombre;
+  int? _montoCentavos;
+  num? _precioUsd;
+
+  @override
+  void initState() {
+    super.initState();
+    _cargarMonto();
+  }
+
+  Future<void> _cargarMonto() async {
+    try {
+      final precio = await SuscripcionService.getPrecio();
+      final sub = widget.tipo == 'renovacion'
+          ? await SuscripcionService.getMiSuscripcion(widget.menuId)
+          : null;
+      final planes = precio['planes'] as Map<String, dynamic>? ?? {};
+      final codigo = sub?['tipoPlan'] as String? ?? widget.plan;
+      final plan = planes[codigo] as Map<String, dynamic>?;
+      if (!mounted) return;
+      setState(() {
+        _planNombre = plan?['nombre'] as String?;
+        _montoCentavos = asInt(
+          sub != null ? sub['precioActualCentavos'] : plan?['centavos'],
+        );
+        _precioUsd =
+            (sub != null ? sub['precioActualUsd'] : plan?['precioUsd']) as num?;
+      });
+    } catch (_) {
+      // sin el monto igual se puede pagar por Wompi, que lo muestra antes de confirmar
+    }
+  }
+
   // ── Carga acceptance tokens para tarjeta ─────────────────────────────────
   Future<void> _loadCardTerms() async {
     setState(() {
@@ -94,6 +129,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
         cardToken: cardToken,
         acceptanceToken: _tokens!['acceptanceToken'] as String,
         personalAuthToken: _tokens!['personalAuthToken'] as String,
+        montoEsperadoCentavos: _montoCentavos,
       );
       if (!mounted) return;
       final status = result['status'] as String? ?? '';
@@ -101,11 +137,14 @@ class _CheckoutPageState extends State<CheckoutPage> {
         _resultMensaje = result['mensaje'] as String?;
         _step = switch (status) {
           'APPROVED' => _Step.success,
-          'PENDING' => _Step.pending,
+          // REFUND_PENDING: ya estaba pagado y el cobro se reembolsa; no se invita a reintentar
+          'PENDING' || 'REFUND_PENDING' => _Step.pending,
           _ => _Step.declined,
         };
       });
     } catch (e) {
+      // el precio en pesos pudo cambiar con la tasa del día: se vuelve a leer el que se cobrará
+      await _cargarMonto();
       if (mounted) {
         setState(() {
           _resultMensaje = e.toString().replaceFirst('Exception: ', '');
@@ -171,8 +210,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
             ),
       body: switch (_step) {
         _Step.select => _SelectStep(
-          tipo: widget.tipo,
-          plan: widget.plan,
+          planNombre: _planNombre,
+          montoCentavos: _montoCentavos,
+          precioUsd: _precioUsd,
           error: _error,
           onTarjeta: _loadCardTerms,
           onOtrosMetodos: _iniciarOtrosMetodos,
@@ -250,15 +290,17 @@ class _CheckoutPageState extends State<CheckoutPage> {
 // ── Step: seleccionar método de pago ─────────────────────────────────────────
 class _SelectStep extends StatelessWidget {
   const _SelectStep({
-    required this.tipo,
-    required this.plan,
+    required this.planNombre,
+    required this.montoCentavos,
+    required this.precioUsd,
     required this.error,
     required this.onTarjeta,
     required this.onOtrosMetodos,
   });
 
-  final String tipo;
-  final String? plan;
+  final String? planNombre;
+  final int? montoCentavos;
+  final num? precioUsd;
   final String error;
   final VoidCallback onTarjeta;
   final VoidCallback onOtrosMetodos;
@@ -285,7 +327,43 @@ class _SelectStep extends StatelessWidget {
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
         ),
-        const SizedBox(height: 30),
+        const SizedBox(height: 20),
+
+        // Lo que se va a pagar, antes de elegir el método
+        if (montoCentavos != null) ...[
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: AppColors.kBlue,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              children: [
+                if (planNombre != null)
+                  Text(
+                    planNombre!,
+                    style: const TextStyle(fontSize: 13, color: Colors.white),
+                  ),
+                const SizedBox(height: 4),
+                Text(
+                  fmtCOP(montoCentavos),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                  ),
+                ),
+                if (precioUsd != null)
+                  Text(
+                    'Precio del plan: ${fmtUSD(precioUsd)}',
+                    style: const TextStyle(fontSize: 12, color: Colors.white),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+        ],
 
         // Tarjeta débito/crédito
         _MethodCard(

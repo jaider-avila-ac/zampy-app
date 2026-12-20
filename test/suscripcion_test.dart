@@ -19,6 +19,10 @@ void main() {
 
   test('fmtCOP formatea centavos en pesos con separador de miles', () {
     expect(fmtCOP(1120000), r'$11.200 COP');
+    expect(fmtCOP(2408537), r'$24.085,37 COP');
+    expect(fmtCOP(1000005), r'$10.000,05 COP');
+    expect(fmtUSD(6.99), r'$6.99 USD');
+    expect(fmtUSD(null), isNull);
     expect(fmtCOP(null), '—');
   });
 

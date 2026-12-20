@@ -5,6 +5,7 @@ import '../../../services/live_editor_service.dart';
 import '../../../shared/app_colors.dart';
 import '../../../shared/responsive.dart';
 import '../../../components/layout/sidebar.dart';
+import '../utils/sus_format.dart';
 
 // Equivalente a src/modules/subscription/pages/PlanesPage.jsx en React
 
@@ -19,6 +20,7 @@ class PlanesPage extends StatefulWidget {
 class _PlanesPageState extends State<PlanesPage> {
   Map<String, dynamic>? _precio;
   Map<String, dynamic>? _sub;
+  List<Map<String, dynamic>> _compatibilidad = const [];
   bool _loading = true;
   bool _trialLoading = false;
   String _error = '';
@@ -39,16 +41,21 @@ class _PlanesPageState extends State<PlanesPage> {
       final subFuture = SuscripcionService.getMiSuscripcion(
         widget.menuId,
       ).catchError((_) => null as Map<String, dynamic>?);
+      // si no carga, el backend igual impide pagar un plan en el que el menú no cabe
+      final compatFuture = SuscripcionService.getCompatibilidad(
+        widget.menuId,
+      ).catchError((_) => <Map<String, dynamic>>[]);
       final precio = await precioFuture;
       final sub = await subFuture;
+      final compatibilidad = await compatFuture;
       if (!mounted) return;
 
       final estado = sub?['estado'] as String? ?? '';
-      if ([
-        'ACTIVE',
-        'PAYMENT_REMINDER',
-        'WAITING_ACTIVATION',
-      ].contains(estado)) {
+      // la prueba por vencer sí puede elegir plan: es justo cuando toca comprarlo
+      final renovacionPagada =
+          estado == 'PAYMENT_REMINDER' && sub?['tipoPlan'] != 'trial';
+      if (renovacionPagada ||
+          ['ACTIVE', 'WAITING_ACTIVATION'].contains(estado)) {
         context.go('/menus/${widget.menuId}');
         return;
       }
@@ -56,6 +63,7 @@ class _PlanesPageState extends State<PlanesPage> {
       setState(() {
         _precio = precio;
         _sub = sub;
+        _compatibilidad = compatibilidad;
         _loading = false;
       });
     } catch (e) {
@@ -86,7 +94,21 @@ class _PlanesPageState extends State<PlanesPage> {
     final planes = _precio?['planes'] as Map<String, dynamic>? ?? {};
     return planes.entries
         .where((e) => e.key != 'trial')
-        .map((e) => {'code': e.key, ...(e.value as Map<String, dynamic>)})
+        // vencida: solo se renueva el plan contratado, al precio con el que se contrató
+        .where((e) => !_isPastDue || e.key == _sub?['tipoPlan'])
+        .map(
+          (e) => {
+            'code': e.key,
+            ...(e.value as Map<String, dynamic>),
+            if (_isPastDue) ...{
+              'precioUsd': _sub?['precioActualUsd'],
+              'centavos': _sub?['precioActualCentavos'],
+            },
+            'compat': _compatibilidad
+                .where((c) => c['plan'] == e.key)
+                .firstOrNull,
+          },
+        )
         .toList();
   }
 
@@ -148,6 +170,7 @@ class _PlanesPageState extends State<PlanesPage> {
     final promo = _precio?['promo'] as Map<String, dynamic>?;
     final infoBloque = _precio?['infoBloque'] as Map<String, dynamic>?;
     final plansList = _plansList;
+    final tasa = (_precio?['tasa'] as Map<String, dynamic>?)?['valor'] as num?;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -315,6 +338,20 @@ class _PlanesPageState extends State<PlanesPage> {
                 ),
               );
             }),
+
+            if (tasa != null && !_isPastDue)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(
+                  'El precio oficial está en dólares. Se cobra en pesos colombianos con la TRM '
+                  'oficial del día (${fmtCOP(tasa * 100)} por dólar) y se mantiene en tus renovaciones.',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF6B7280),
+                    height: 1.5,
+                  ),
+                ),
+              ),
 
             const SizedBox(height: 8),
 
@@ -512,6 +549,17 @@ class _PlanCard extends StatelessWidget {
 
     final icon = _icons[iconIndex % _icons.length];
 
+    final usd = fmtUSD(plan['precioUsd'] as num?);
+    final cop = fmtCOP(plan['centavos'] as num?);
+    final compat = plan['compat'] as Map<String, dynamic>?;
+    final incompatible = compat?['compatible'] == false;
+    final excesos = (compat?['excesos'] as List?)?.whereType<Map>() ?? const [];
+    final accion = incompatible
+        ? 'No compatible con tu menú'
+        : isPastDue
+        ? 'Renovar →'
+        : 'Elegir plan →';
+
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -561,26 +609,37 @@ class _PlanCard extends StatelessWidget {
               ),
               const SizedBox(height: 16),
 
-              // Precio — `display` viene pre-formateado del backend
+              // Precio oficial en dólares; debajo, lo que se cobra en pesos (lo calcula el backend)
               Row(
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: [
-                  Text(
-                    plan['display'] as String? ?? '',
-                    style: const TextStyle(
-                      fontSize: 30,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF4338CA),
+                  Flexible(
+                    child: Text(
+                      usd ?? cop,
+                      style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFF4338CA),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 4),
                   const Text(
                     '/mes',
-                    style: TextStyle(fontSize: 13, color: Color(0xFF9CA3AF)),
+                    style: TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
                   ),
                 ],
               ),
+              if (usd != null)
+                Text(
+                  'Pagas $cop',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF374151),
+                  ),
+                ),
               const SizedBox(height: 16),
               const Divider(color: Color(0xFFF3F4F6), height: 1),
 
@@ -613,6 +672,31 @@ class _PlanCard extends StatelessWidget {
                 ),
               ],
 
+              // Por qué este plan no sirve para el menú actual
+              if (incompatible) ...[
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: const Color(0xFFF59E0B)),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    [
+                      'Tu menú supera este plan',
+                      for (final e in excesos)
+                        'Tienes ${e['actual']} ${e['etiqueta']} y permite ${e['limite']}',
+                    ].join('\n'),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      height: 1.5,
+                      color: Color(0xFF1F2937),
+                    ),
+                  ),
+                ),
+              ],
+
               const SizedBox(height: 20),
 
               // CTA
@@ -620,7 +704,7 @@ class _PlanCard extends StatelessWidget {
                 width: double.infinity,
                 child: isHighlight
                     ? FilledButton(
-                        onPressed: onSelect,
+                        onPressed: incompatible ? null : onSelect,
                         style: FilledButton.styleFrom(
                           backgroundColor: AppColors.kBlue,
                           padding: const EdgeInsets.symmetric(vertical: 14),
@@ -628,19 +712,21 @@ class _PlanCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: const Text(
-                          'Elegir plan →',
-                          style: TextStyle(
+                        child: Text(
+                          accion,
+                          style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                       )
                     : OutlinedButton(
-                        onPressed: onSelect,
+                        onPressed: incompatible ? null : onSelect,
                         style: OutlinedButton.styleFrom(
-                          side: const BorderSide(
-                            color: Color(0xFF4338CA),
+                          side: BorderSide(
+                            color: incompatible
+                                ? const Color(0xFFD1D5DB)
+                                : const Color(0xFF4338CA),
                             width: 2,
                           ),
                           foregroundColor: const Color(0xFF4338CA),
@@ -649,9 +735,9 @@ class _PlanCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: const Text(
-                          'Elegir plan →',
-                          style: TextStyle(
+                        child: Text(
+                          accion,
+                          style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                           ),

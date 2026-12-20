@@ -14,16 +14,20 @@ String fmtTiempo(int? diasRestantes, int? minutosRestantes) {
   return '$d día${d != 1 ? 's' : ''}';
 }
 
-/// "$11.200 COP" a partir de centavos; "—" si no hay monto.
+/// "$24.085,37 COP" a partir de centavos, con el valor exacto que se cobra (los centavos se
+/// omiten si son cero); "—" si no hay monto.
 String fmtCOP(num? centavos) {
   if (centavos == null || centavos == 0) return '—';
-  final s = (centavos / 100).round().toString();
+  final total = centavos.round();
+  final s = (total ~/ 100).toString();
+  final resto = total % 100;
   final buf = StringBuffer();
   for (var i = 0; i < s.length; i++) {
     if (i > 0 && (s.length - i) % 3 == 0) buf.write('.');
     buf.write(s[i]);
   }
-  return '\$$buf COP';
+  final dec = resto == 0 ? '' : ',${resto.toString().padLeft(2, '0')}';
+  return '\$$buf$dec COP';
 }
 
 const _meses = [
@@ -48,5 +52,8 @@ String fmtFecha(String? iso) {
   if (d == null) return iso;
   return '${d.day} ${_meses[d.month - 1]} ${d.year}';
 }
+
+/// 6.99 → "$6.99 USD"; null si no se conoce el precio en dólares.
+String? fmtUSD(num? usd) => usd == null ? null : '\$${usd.toStringAsFixed(2)} USD';
 
 int? asInt(dynamic v) => v is num ? v.toInt() : null;

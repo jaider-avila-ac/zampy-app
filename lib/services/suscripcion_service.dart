@@ -33,6 +33,20 @@ class SuscripcionService {
   static Future<Map<String, dynamic>> getPrecio() async =>
       _map(await _api.get('/api/v1/suscripciones/precio', auth: false));
 
+  /// Si el menú, como está hoy, cabe en cada plan de pago: { plan, compatible, mensaje, excesos }.
+  static Future<List<Map<String, dynamic>>> getCompatibilidad(
+    String menId,
+  ) async {
+    final data = await _api.get(
+      '/api/v1/suscripciones/menus/$menId/compatibilidad',
+    );
+    if (data is! List) return [];
+    return data
+        .whereType<Map>()
+        .map((c) => Map<String, dynamic>.from(c))
+        .toList();
+  }
+
   static Future<List<Map<String, dynamic>>> getMisSuscripciones() async {
     final data = await _api.get('/api/v1/suscripciones');
     if (data is! List) return [];
@@ -101,6 +115,7 @@ class SuscripcionService {
     required String cardToken,
     required String acceptanceToken,
     required String personalAuthToken,
+    int? montoEsperadoCentavos,
   }) async => _map(
     await _api.post(
       '/api/v1/suscripciones/menus/$menId/pagar-con-tarjeta',
@@ -109,6 +124,7 @@ class SuscripcionService {
         'cardToken': cardToken,
         'acceptanceToken': acceptanceToken,
         'personalAuthToken': personalAuthToken,
+        'montoEsperadoCentavos': ?montoEsperadoCentavos,
       },
     ),
   );
