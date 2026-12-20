@@ -1,9 +1,16 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
 
     // Flutter Gradle Plugin
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// firma de Play Store: android/key.properties (no se sube a git). Sin ese archivo se firma con la de pruebas
+val firma = Properties().apply {
+    rootProject.file("key.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 
 android {
@@ -33,9 +40,18 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (firma.containsKey("storeFile")) create("release") {
+            storeFile = file(firma.getProperty("storeFile"))
+            storePassword = firma.getProperty("storePassword")
+            keyAlias = firma.getProperty("keyAlias")
+            keyPassword = firma.getProperty("keyPassword")
+        }
+    }
+
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 }
