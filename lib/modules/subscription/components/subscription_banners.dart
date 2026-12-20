@@ -86,7 +86,7 @@ class _SubscriptionBannersState extends State<SubscriptionBanners> {
           border: const Color(0xFF94A3B8),
           titulo: 'Período de gracia — $tiempo restantes',
           texto:
-              'Renueva ahora y mantén tu precio actual. Si se suspende, deberás contratar al precio vigente.',
+              'Renueva ahora y mantén tu precio en dólares. Si se suspende, deberás contratar al precio vigente.',
           accion: ac['mostrarBotonRenovar'] == true ? 'Renovar →' : null,
           onAccion: irBilling,
         ),

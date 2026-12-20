@@ -5,6 +5,7 @@ import '../../../services/suscripcion_service.dart';
 import '../../../shared/app_colors.dart';
 import '../../../shared/confirmar_dialog.dart';
 import '../../../shared/wompi_card_form.dart';
+import '../utils/sus_format.dart';
 
 // Equivalente a src/modules/subscription/components/AutoChargeSection.jsx en React.
 // Guardar tarjeta (tokenizada directamente en Wompi), activar/desactivar el cobro
@@ -326,6 +327,14 @@ class _AutoChargeSectionState extends State<AutoChargeSection> {
                     ),
             ],
           ),
+        ),
+        const SizedBox(height: 10),
+      ],
+      if (widget.sus['precioActualUsd'] case final num usd when usd > 0) ...[
+        Text(
+          'Tu plan es de ${fmtUSD(usd)} al mes. El valor en pesos se calcula con el dólar del día '
+          'del cobro, así que puede variar un poco cada mes.',
+          style: small,
         ),
         const SizedBox(height: 10),
       ],

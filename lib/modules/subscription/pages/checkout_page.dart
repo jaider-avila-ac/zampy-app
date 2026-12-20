@@ -360,7 +360,9 @@ class _SelectStep extends StatelessWidget {
                 ),
                 if (precioUsd != null)
                   Text(
-                    'Precio del plan: ${fmtUSD(precioUsd)}',
+                    'Precio del plan: ${fmtUSD(precioUsd)}. Si renuevas a tiempo conservas tu precio '
+                    'en dólares; el valor en pesos depende del dólar de ese día.',
+                    textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 12, color: Colors.white),
                   ),
               ],

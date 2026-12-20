@@ -145,7 +145,7 @@ class _PlanesPageState extends State<PlanesPage> {
     if (_isPastDue) {
       return (
         'Renueva tu suscripción',
-        'Tu suscripción venció. Renueva ahora para mantener tu precio — si se suspende deberás contratar al precio vigente.',
+        'Tu suscripción venció. Renueva ahora para mantener tu precio en dólares — si se suspende deberás contratar al precio vigente.',
       );
     }
     if (_isFirstPublish) {
@@ -344,7 +344,8 @@ class _PlanesPageState extends State<PlanesPage> {
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Text(
                   'El precio oficial está en dólares. Se cobra en pesos colombianos con la TRM '
-                  'oficial del día (${fmtCOP(tasa * 100)} por dólar) y se mantiene en tus renovaciones.',
+                  'oficial del día (${fmtCOP(tasa * 100)} por dólar). '
+                  'Si renuevas a tiempo conservas tu precio en dólares; el valor en pesos depende del dólar de ese día.',
                   style: const TextStyle(
                     fontSize: 12,
                     color: Color(0xFF6B7280),
