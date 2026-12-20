@@ -80,6 +80,10 @@ const Map<String, (String, Color, Color)> _pagoCfg = {
   'DECLINED': ('Rechazado', Color(0xFFB91C1C), Color(0xFFFEF2F2)),
   'REJECTED': ('Rechazado', Color(0xFFB91C1C), Color(0xFFFEF2F2)),
   'ERROR': ('Error', Color(0xFFB91C1C), Color(0xFFFEF2F2)),
+  'FAILED': ('Fallido', Color(0xFFB91C1C), Color(0xFFFEF2F2)),
+  'EXPIRED': ('Vencido', Color(0xFF475569), Color(0xFFF1F5F9)),
+  'CANCELLED': ('Anulado', Color(0xFF475569), Color(0xFFF1F5F9)),
+  'REFUNDED': ('Reembolsado', Color(0xFF475569), Color(0xFFF1F5F9)),
   'VOIDED': ('Anulado', Color(0xFF475569), Color(0xFFF1F5F9)),
 };
 
@@ -325,7 +329,7 @@ class _SuscripcionDetailPageState extends State<SuscripcionDetailPage> {
     final dias = asInt(sus['diasRestantes']) ?? 0;
     final minutos = asInt(sus['minutosRestantes']) ?? 0;
     final tiempo = fmtTiempo(dias, minutos);
-    final precio = sus['precioActualCentavos'] ?? sus['precioCobradoCentavos'];
+    final precio = sus['precioActualCentavos'];
     final canceladaAlFin = sus['canceladaAlFin'] == true;
 
     return _Card(

@@ -90,41 +90,57 @@ class SuscripcionService {
     };
   }
 
-  /// Renueva el mismo plan. Devuelve { checkoutUrl, referencia, montoCentavos, ... }.
-  static Future<Map<String, dynamic>> iniciarPago(String menId) async =>
-      _map(await _api.post('/api/v1/suscripciones/menus/$menId/pagar'));
-
-  /// Compra de un plan (o cambio).
-  static Future<Map<String, dynamic>> iniciarCheckout(
-    String menId, [
+  /// Lo que se va a cobrar ahora: { tipo, plan, montoCentavos, precioUsd, tasa, precioDeHoy }.
+  /// Es lo único que debe mostrar la pantalla de pago; el monto se devuelve al pagar y, si cambió,
+  /// no se cobra. Sin tipo ni plan responde lo que toca según el estado de la suscripción.
+  static Future<Map<String, dynamic>> getCobro(
+    String menId, {
+    String? tipo,
     String? plan,
-  ]) async => _map(
-    await _api.post(
-      '/api/v1/suscripciones/menus/$menId/checkout',
-      body: {'plan': ?plan},
+  }) async => _map(
+    await _api.get(
+      '/api/v1/suscripciones/menus/$menId/cobro',
+      query: {'tipo': ?tipo, 'plan': ?plan},
     ),
   );
 
-  static Future<Map<String, dynamic>> iniciarUpgrade(String menId) async =>
-      _map(await _api.post('/api/v1/suscripciones/menus/$menId/upgrade'));
+  static const _rutaPago = {
+    'checkout': 'checkout',
+    'renovacion': 'pagar',
+    'upgrade': 'upgrade',
+  };
+
+  /// Inicia en Wompi el pago de ese cobro (PSE, Nequi…). Devuelve { checkoutUrl, referencia, ... }.
+  static Future<Map<String, dynamic>> iniciarPago(
+    String menId,
+    Map<String, dynamic> cobro,
+  ) async => _map(
+    await _api.post(
+      '/api/v1/suscripciones/menus/$menId/${_rutaPago[cobro['tipo']]}',
+      body: {
+        'plan': cobro['plan'],
+        'montoEsperadoCentavos': cobro['montoCentavos'],
+      },
+    ),
+  );
 
   /// Pago integrado con tarjeta tokenizada. Devuelve { wompiTxId, status, mensaje }.
   static Future<Map<String, dynamic>> pagarConTarjeta(
-    String menId, {
-    required String tipoPlan,
+    String menId,
+    Map<String, dynamic> cobro, {
     required String cardToken,
     required String acceptanceToken,
     required String personalAuthToken,
-    int? montoEsperadoCentavos,
   }) async => _map(
     await _api.post(
       '/api/v1/suscripciones/menus/$menId/pagar-con-tarjeta',
       body: {
-        'tipoPlan': tipoPlan,
+        'tipo': cobro['tipo'],
+        'tipoPlan': cobro['plan'],
+        'montoEsperadoCentavos': cobro['montoCentavos'],
         'cardToken': cardToken,
         'acceptanceToken': acceptanceToken,
         'personalAuthToken': personalAuthToken,
-        'montoEsperadoCentavos': ?montoEsperadoCentavos,
       },
     ),
   );

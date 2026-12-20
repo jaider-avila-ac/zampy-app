@@ -27,12 +27,12 @@ class CheckoutPage extends StatefulWidget {
   const CheckoutPage({
     super.key,
     required this.menuId,
-    required this.tipo,
+    this.tipo,
     this.plan,
   });
 
   final String menuId;
-  final String tipo; // checkout | renovacion | upgrade
+  final String? tipo; // checkout | renovacion | upgrade; null = lo que toque
   final String? plan; // código de plan (ej. 'basic', 'premium')
 
   @override
@@ -56,10 +56,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
   // Error en cualquier paso
   String _error = '';
 
-  // Lo que se va a cobrar: en una renovación el precio contratado; en lo demás, el de hoy del plan
+  // Lo que se va a cobrar, según el backend (el mismo cálculo con el que cobra); null = no se puede pagar
+  Map<String, dynamic>? _cobro;
   String? _planNombre;
-  int? _montoCentavos;
-  num? _precioUsd;
+  bool _cargando = true;
 
   @override
   void initState() {
@@ -69,24 +69,29 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
   Future<void> _cargarMonto() async {
     try {
-      final precio = await SuscripcionService.getPrecio();
-      final sub = widget.tipo == 'renovacion'
-          ? await SuscripcionService.getMiSuscripcion(widget.menuId)
-          : null;
-      final planes = precio['planes'] as Map<String, dynamic>? ?? {};
-      final codigo = sub?['tipoPlan'] as String? ?? widget.plan;
-      final plan = planes[codigo] as Map<String, dynamic>?;
+      final cobro = await SuscripcionService.getCobro(
+        widget.menuId,
+        tipo: widget.tipo,
+        plan: widget.plan,
+      );
+      // el nombre del plan es solo informativo: si no carga, se muestra el código
+      final precio = await SuscripcionService.getPrecio().catchError(
+        (_) => <String, dynamic>{},
+      );
+      final plan = (precio['planes'] as Map?)?[cobro['plan']] as Map?;
       if (!mounted) return;
       setState(() {
-        _planNombre = plan?['nombre'] as String?;
-        _montoCentavos = asInt(
-          sub != null ? sub['precioActualCentavos'] : plan?['centavos'],
-        );
-        _precioUsd =
-            (sub != null ? sub['precioActualUsd'] : plan?['precioUsd']) as num?;
+        _cobro = cobro;
+        _planNombre = (plan?['nombre'] ?? cobro['plan']) as String?;
+        _cargando = false;
       });
-    } catch (_) {
-      // sin el monto igual se puede pagar por Wompi, que lo muestra antes de confirmar
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _cobro = null;
+        _cargando = false;
+        _error = e.toString().replaceFirst('Exception: ', '');
+      });
     }
   }
 
@@ -117,7 +122,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
   // ── Pago con tarjeta (tras tokenizar en WompiCardForm) ────────────────────
   Future<void> _onCardToken(String cardToken) async {
-    if (_tokens == null) return;
+    final cobro = _cobro;
+    if (_tokens == null || cobro == null) return;
     setState(() {
       _step = _Step.processing;
       _error = '';
@@ -125,11 +131,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
     try {
       final result = await SuscripcionService.pagarConTarjeta(
         widget.menuId,
-        tipoPlan: widget.plan ?? '',
+        cobro,
         cardToken: cardToken,
         acceptanceToken: _tokens!['acceptanceToken'] as String,
         personalAuthToken: _tokens!['personalAuthToken'] as String,
-        montoEsperadoCentavos: _montoCentavos,
       );
       if (!mounted) return;
       final status = result['status'] as String? ?? '';
@@ -156,22 +161,14 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
   // ── Otros métodos (PSE, Nequi, Daviplata) ────────────────────────────────
   Future<void> _iniciarOtrosMetodos() async {
-    setState(() {
-      _error = '';
-    });
+    final cobro = _cobro;
+    if (cobro == null) return;
+    setState(() => _error = '');
     try {
-      final Map<String, dynamic> result;
-      switch (widget.tipo) {
-        case 'checkout':
-          result = await SuscripcionService.iniciarCheckout(
-            widget.menuId,
-            widget.plan,
-          );
-        case 'upgrade':
-          result = await SuscripcionService.iniciarUpgrade(widget.menuId);
-        default:
-          result = await SuscripcionService.iniciarPago(widget.menuId);
-      }
+      final result = await SuscripcionService.iniciarPago(
+        widget.menuId,
+        cobro,
+      );
       final url = result['checkoutUrl'] as String?;
       if (url == null || url.isEmpty) {
         throw Exception('No se recibió URL de pago');
@@ -182,6 +179,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
         _step = _Step.webView;
       });
     } catch (e) {
+      await _cargarMonto();
       if (mounted) {
         setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
       }
@@ -209,13 +207,17 @@ class _CheckoutPageState extends State<CheckoutPage> {
                     ),
             ),
       body: switch (_step) {
+        _Step.select when _cargando => const Center(
+          child: CircularProgressIndicator(),
+        ),
         _Step.select => _SelectStep(
           planNombre: _planNombre,
-          montoCentavos: _montoCentavos,
-          precioUsd: _precioUsd,
+          montoCentavos: asInt(_cobro?['montoCentavos']),
+          precioUsd: _cobro?['precioUsd'] as num?,
           error: _error,
           onTarjeta: _loadCardTerms,
           onOtrosMetodos: _iniciarOtrosMetodos,
+          onVerPlanes: () => context.go('/menus/${widget.menuId}/planes'),
         ),
         _Step.cardLoadingTerms => const Center(
           child: CircularProgressIndicator(),
@@ -296,6 +298,7 @@ class _SelectStep extends StatelessWidget {
     required this.error,
     required this.onTarjeta,
     required this.onOtrosMetodos,
+    required this.onVerPlanes,
   });
 
   final String? planNombre;
@@ -304,6 +307,7 @@ class _SelectStep extends StatelessWidget {
   final String error;
   final VoidCallback onTarjeta;
   final VoidCallback onOtrosMetodos;
+  final VoidCallback onVerPlanes;
 
   @override
   Widget build(BuildContext context) {
@@ -365,6 +369,14 @@ class _SelectStep extends StatelessWidget {
           const SizedBox(height: 20),
         ],
 
+        // sin el monto no se puede pagar: primero se ve lo que se cobra
+        if (montoCentavos == null)
+          FilledButton(
+            onPressed: onVerPlanes,
+            style: FilledButton.styleFrom(backgroundColor: AppColors.kBlue),
+            child: const Text('Ver planes'),
+          )
+        else ...[
         // Tarjeta débito/crédito
         _MethodCard(
           icon: Icons.credit_card_outlined,
@@ -381,6 +393,7 @@ class _SelectStep extends StatelessWidget {
           subtitle: 'Serás redirigido a la pasarela de pago',
           onTap: onOtrosMetodos,
         ),
+        ],
 
         if (error.isNotEmpty) ...[
           const SizedBox(height: 16),

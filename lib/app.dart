@@ -238,7 +238,7 @@ GoRouter _buildRouter(AuthContext auth) {
               final q = state.uri.queryParameters;
               return CheckoutPage(
                 menuId: menuId,
-                tipo: q['tipo'] ?? 'checkout',
+                tipo: q['tipo'],
                 plan: q['plan'],
               );
             },
