@@ -438,12 +438,13 @@ class CartItemTile extends StatelessWidget {
   List<String> _detalles() {
     final out = <String>[];
     if (item['sizeLabel'] != null) out.add('Tamaño: ${item['sizeLabel']}');
-    for (final key in const ['ingredientDetails', 'extraDetails']) {
-      for (final d in (item[key] as List? ?? const [])) {
-        if (d is! Map) continue;
-        final price = (d['price'] as num?) ?? 0;
-        out.add('${d['label']}${price != 0 ? ' ${price > 0 ? '+' : '−'}${fmtPrecio(price.abs())}' : ''}');
-      }
+    // ingredientes: los que el cliente pidió quitar
+    final sin = [for (final d in (item['ingredientDetails'] as List? ?? const [])) if (d is Map) '${d['label']}'];
+    if (sin.isNotEmpty) out.add('Sin: ${sin.join(', ')}');
+    for (final d in (item['extraDetails'] as List? ?? const [])) {
+      if (d is! Map) continue;
+      final price = (d['price'] as num?) ?? 0;
+      out.add('${d['label']}${price > 0 ? ' +${fmtPrecio(price)}' : ''}');
     }
     final grupos = item['gruposResumen'];
     if (grupos is Map) {
