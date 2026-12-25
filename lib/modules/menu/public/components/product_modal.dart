@@ -916,8 +916,7 @@ class _ProductModalState extends State<ProductModal> {
                         }
                         final tope = _topeGrupo(g);
                         final elegidos = _selGrupos[g.id]?.length ?? 0;
-                        final quedan =
-                            tope != null ? (tope - elegidos).clamp(0, tope) : null;
+                        final lleno = tope != null && elegidos >= tope;
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 12),
                           child: Column(
@@ -939,12 +938,12 @@ class _ProductModalState extends State<ProductModal> {
                                   ),
                                   if (tope != null)
                                     Text(
-                                      'Elige hasta $tope · quedan $quedan',
+                                      '$elegidos de $tope',
                                       style: TextStyle(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w600,
                                         color:
-                                            quedan == 0 ? t.primary : t.textMuted,
+                                            lleno ? t.primary : t.textMuted,
                                       ),
                                     ),
                                 ],
