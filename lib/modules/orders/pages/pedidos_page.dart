@@ -410,7 +410,7 @@ class _Item extends StatelessWidget {
                 Text('${item['productName'] ?? ''}${size != null ? ' · $size' : ''}',
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                 if ((item['ingredients'] as List?)?.isNotEmpty ?? false)
-                  Text('Personaliz.: ${nombres(item['ingredients'])}',
+                  Text('Sin: ${nombres(item['ingredients'])}',
                       style: const TextStyle(fontSize: 11, color: AppColors.kTextMuted)),
                 if ((item['extras'] as List?)?.isNotEmpty ?? false)
                   Text('Adiciones: ${nombres(item['extras'])}',

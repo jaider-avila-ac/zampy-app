@@ -284,7 +284,7 @@ class _ItemElegido extends StatelessWidget {
                     Text('${item['productName'] ?? ''}',
                         maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                     if (item['sizeLabel'] != null) Text('Tamaño: ${item['sizeLabel']}', style: detalle),
-                    if (lista('ingredientLabels').isNotEmpty) Text('Personalización: ${lista('ingredientLabels').join(', ')}', style: detalle),
+                    if (lista('ingredientLabels').isNotEmpty) Text('Sin: ${lista('ingredientLabels').join(', ')}', style: detalle),
                     if (lista('extraLabels').isNotEmpty) Text('Adiciones: ${lista('extraLabels').join(', ')}', style: detalle),
                     for (final e in grupos.entries)
                       Text('${e.key}: ${e.value is List ? (e.value as List).join(', ') : e.value}', style: detalle),

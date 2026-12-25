@@ -413,7 +413,6 @@ class MenuProduct {
   final String categoryId;
   final bool isVisible;
   final List<String> tags;
-  final List<String> components;
   final List<ProductVariant> variants;
   final List<ProductSize> sizes;
   final List<ProductSize> cantidades; // selector "Cantidad" (reusa ProductSize + cantidad)
@@ -446,7 +445,6 @@ class MenuProduct {
     this.imageUrl,
     this.isVisible = true,
     this.tags = const [],
-    this.components = const [],
     this.variants = const [],
     this.sizes = const [],
     this.cantidades = const [],
@@ -465,7 +463,6 @@ class MenuProduct {
 
   factory MenuProduct.fromJson(Map<String, dynamic> json) {
     final tagsList = (json['tags'] as List?)?.cast<String>() ?? [];
-    final compList = (json['components'] as List?)?.cast<String>() ?? [];
     final varList = (json['variants'] as List? ?? [])
         .map((v) => ProductVariant.fromJson(v as Map<String, dynamic>))
         .toList();
@@ -499,7 +496,6 @@ class MenuProduct {
           json['categoryId']?.toString() ?? json['category']?.toString() ?? '',
       isVisible: json['isVisible'] as bool? ?? true,
       tags: tagsList,
-      components: compList,
       variants: varList,
       sizes: sizeList,
       cantidades: cantidadList,

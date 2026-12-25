@@ -57,7 +57,7 @@ class DetallePedido extends StatelessWidget {
                     ],
                   ),
                   if (item.tamano != null) _opcion('Tamaño', item.tamano!),
-                  for (final p in item.personalizacion) _opcion('Personalización', p),
+                  if (item.sinIngredientes.isNotEmpty) _opcion('Sin', item.sinIngredientes.join(', ')),
                   for (final a in item.adiciones) _opcion('Adición', a),
                   for (final (grupo, opciones) in item.grupos) _opcion(grupo, opciones),
                   if (item.nota != null) _opcion('Nota', item.nota!),

@@ -16,7 +16,7 @@ class ItemPedido {
     required this.cantidad,
     required this.subtotal,
     this.tamano,
-    this.personalizacion = const [],
+    this.sinIngredientes = const [],
     this.adiciones = const [],
     this.grupos = const [],
     this.nota,
@@ -26,7 +26,7 @@ class ItemPedido {
   final int cantidad;
   final num subtotal;
   final String? tamano;
-  final List<String> personalizacion;
+  final List<String> sinIngredientes; // los que el cliente pidió quitar
   final List<String> adiciones;
   final List<(String, String)> grupos; // (nombre del grupo, opciones elegidas)
   final String? nota;
@@ -43,7 +43,7 @@ class ItemPedido {
       cantidad: toNum(j['quantity'] ?? 1).toInt(),
       subtotal: toNum(precio['subtotal']),
       tamano: size is Map ? _texto(size['label']) : null,
-      personalizacion: _labels(j['ingredients']),
+      sinIngredientes: _labels(j['ingredients']),
       adiciones: _labels(j['extras']),
       grupos: [
         if (j['grupos'] is List)

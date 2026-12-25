@@ -9,7 +9,7 @@ Map<String, dynamic> _item({List<String> ing = const [], String? size, String? n
       'extraIds': <String>[],
       'grupos': <String, List<String>>{'G1': ['Papas']},
       'unitPrice': 15000,
-      'priceBreakdown': {'basePrice': 15000, 'ingredientsTotal': 0, 'extrasTotal': 0},
+      'priceBreakdown': {'basePrice': 15000, 'extrasTotal': 0},
       'note': note,
     };
 

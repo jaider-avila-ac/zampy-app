@@ -111,7 +111,6 @@ class LiveProduct {
   String? imageUrl;
   Map<String, dynamic>? imagePosition;
   List<String> tags;
-  List<String> components;
   bool isVisible;
   bool isFeatured;
   bool enExplorar;
@@ -135,7 +134,6 @@ class LiveProduct {
     this.imageUrl,
     this.imagePosition,
     this.tags = const [],
-    this.components = const [],
     this.isVisible = true,
     this.isFeatured = false,
     this.enExplorar = false,
@@ -162,7 +160,6 @@ class LiveProduct {
         ? Map<String, dynamic>.from(j['imagePosition'] as Map)
         : null,
     tags: (j['tags'] as List? ?? []).map((e) => '$e').toList(),
-    components: (j['components'] as List? ?? []).map((e) => '$e').toList(),
     isVisible: j['isVisible'] as bool? ?? true,
     isFeatured: j['isFeatured'] as bool? ?? false,
     enExplorar: j['enExplorar'] as bool? ?? false,

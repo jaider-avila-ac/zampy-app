@@ -58,7 +58,6 @@ Map<String, dynamic> toOrderItemPayload(Map<String, dynamic> item) {
     'note': item['note'],
     'priceBreakdown': {
       'basePrice': breakdown['basePrice'] ?? unit,
-      'ingredientsTotal': breakdown['ingredientsTotal'] ?? 0,
       'extrasTotal': breakdown['extrasTotal'] ?? 0,
       'unitPrice': unit,
       'subtotal': unit * _num(item['quantity']),

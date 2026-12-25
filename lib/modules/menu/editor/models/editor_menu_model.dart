@@ -37,7 +37,6 @@ class EditorProduct {
   double? promoPrice;
   String? promoEndsAt;
   List<String> tags;
-  List<String> components;
   List<EditorVariant> sizes;
   List<EditorVariant> ingredients;
   List<EditorVariant> extras;
@@ -56,7 +55,6 @@ class EditorProduct {
     this.promoPrice,
     this.promoEndsAt,
     this.tags           = const [],
-    this.components     = const [],
     this.sizes          = const [],
     this.ingredients    = const [],
     this.extras         = const [],
@@ -80,7 +78,6 @@ class EditorProduct {
         promoPrice:  (j['promoPrice'] as num?)?.toDouble(),
         promoEndsAt: j['promoEndsAt'] as String?,
         tags:        (j['tags']       as List?)?.cast<String>() ?? [],
-        components:  (j['components'] as List?)?.cast<String>() ?? [],
         sizes:       (j['sizes']       as List? ?? [])
             .map((e) => EditorVariant.fromJson(e as Map<String, dynamic>)).toList(),
         ingredients: (j['ingredients'] as List? ?? [])
@@ -104,7 +101,6 @@ class EditorProduct {
         if (promoPrice != null) 'promoPrice': promoPrice,
         if (promoEndsAt != null) 'promoEndsAt': promoEndsAt,
         'tags':        tags,
-        'components':  components,
         'sizes':       sizes.where((v) => v.label.trim().isNotEmpty).map((v) => v.toJson()).toList(),
         'ingredients': ingredients.where((v) => v.label.trim().isNotEmpty).map((v) => v.toJson()).toList(),
         'extras':      extras.where((v) => v.label.trim().isNotEmpty).map((v) => v.toJson()).toList(),
@@ -115,7 +111,7 @@ class EditorProduct {
     String? name, String? description, double? price, String? categoryId,
     String? imageUrl, bool? isVisible, bool? isFeatured, bool? promoActive,
     double? promoPrice, String? promoEndsAt, List<String>? tags,
-    List<String>? components, List<EditorVariant>? sizes,
+    List<EditorVariant>? sizes,
     List<EditorVariant>? ingredients, List<EditorVariant>? extras,
     List<String>? grupoIds,
   }) => EditorProduct(
@@ -131,7 +127,6 @@ class EditorProduct {
     promoPrice:  promoPrice  ?? this.promoPrice,
     promoEndsAt: promoEndsAt ?? this.promoEndsAt,
     tags:        tags        ?? List.from(this.tags),
-    components:  components  ?? List.from(this.components),
     sizes:       sizes       ?? List.from(this.sizes),
     ingredients: ingredients ?? List.from(this.ingredients),
     extras:      extras      ?? List.from(this.extras),

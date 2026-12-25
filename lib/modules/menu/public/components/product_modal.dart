@@ -138,12 +138,6 @@ class _ProductModalState extends State<ProductModal> {
         : sizeObj != null
             ? sizeObj.price
             : (p.hasPromo ? p.promoPrice! : p.price);
-    final ingAdd = _selIngredients
-        .map(
-          (id) =>
-              p.ingredients.where((i) => i.id == id).firstOrNull?.price ?? 0.0,
-        )
-        .fold<double>(0, (a, b) => a + b);
     final extAdd = _selExtras
         .map(
           (id) => p.extras.where((e) => e.id == id).firstOrNull?.price ?? 0.0,
@@ -156,7 +150,8 @@ class _ProductModalState extends State<ProductModal> {
         if (seleccionados.contains(item.name)) gruposAdd += item.price;
       }
     }
-    return base + ingAdd + extAdd + gruposAdd;
+    // quitar ingredientes no cambia el precio
+    return base + extAdd + gruposAdd;
   }
 
   // Precio original tachado: solo si hay promo Y no hay tamaño seleccionado
@@ -259,9 +254,10 @@ class _ProductModalState extends State<ProductModal> {
     final p = widget.product;
     final sizeObj = _sizeObj;
     ProductModifier? mod(List<ProductModifier> l, String id) => l.where((m) => m.id == id).firstOrNull;
+    // los ingredientes que el cliente tocó son los que pidió quitar (sin precio)
     final ingredientDetails = [
       for (final id in _selIngredients)
-        {'id': id, 'label': mod(p.ingredients, id)?.label ?? '', 'price': mod(p.ingredients, id)?.price ?? 0},
+        {'id': id, 'label': mod(p.ingredients, id)?.label ?? '', 'price': 0},
     ];
     final extraDetails = [
       for (final id in _selExtras)
@@ -284,7 +280,6 @@ class _ProductModalState extends State<ProductModal> {
         : sizeObj != null
             ? sizeObj.price
             : (p.hasPromo ? p.promoPrice! : p.price);
-    final ingredientsTotal = ingredientDetails.fold<double>(0, (s, i) => s + (i['price'] as double));
     final extrasTotal = extraDetails.fold<double>(0, (s, e) => s + (e['price'] as double));
     return {
       'productId': p.id,
@@ -309,7 +304,6 @@ class _ProductModalState extends State<ProductModal> {
           : null,
       'priceBreakdown': {
         'basePrice': basePrice,
-        'ingredientsTotal': ingredientsTotal,
         'extrasTotal': extrasTotal,
         'gruposTotal': gruposTotal,
       },
@@ -398,6 +392,8 @@ class _ProductModalState extends State<ProductModal> {
   Widget _variantSelector({
     required MenuTheme t,
     required String title,
+    required _ModoOpcion modo,
+    String? ayuda,
     required List<({String id, String label, double price})> items,
     required bool multi,
     required bool Function(String id) isSelected,
@@ -408,13 +404,23 @@ class _ProductModalState extends State<ProductModal> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title.toUpperCase(),
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1,
-              color: t.textMuted,
+          Text.rich(
+            TextSpan(
+              text: title.toUpperCase(),
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1,
+                color: t.textMuted,
+              ),
+              children: ayuda == null
+                  ? null
+                  : [
+                      TextSpan(
+                        text: '  · $ayuda',
+                        style: const TextStyle(fontWeight: FontWeight.w400, letterSpacing: 0),
+                      ),
+                    ],
             ),
           ),
           const SizedBox(height: 8),
@@ -423,6 +429,14 @@ class _ProductModalState extends State<ProductModal> {
             runSpacing: 6,
             children: items.map((item) {
               final active = isSelected(item.id);
+              final quitar = modo == _ModoOpcion.quitar;
+              // un ingrediente marcado es uno que el cliente quitó: se ve tachado, no resaltado
+              final resaltado = active && !quitar;
+              final precio = quitar || item.price <= 0
+                  ? null
+                  : modo == _ModoOpcion.precio
+                      ? ' \$${_fmt(item.price)}'
+                      : ' +\$${_fmt(item.price)}';
               return GestureDetector(
                 onTap: () => onSelect(item.id),
                 child: AnimatedContainer(
@@ -432,10 +446,10 @@ class _ProductModalState extends State<ProductModal> {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: active ? t.primary : t.surfaceAlt,
+                    color: resaltado ? t.primary : t.surfaceAlt,
                     borderRadius: BorderRadius.circular(t.badgeRadius),
                     border: Border.all(
-                      color: active ? t.primary : t.border,
+                      color: resaltado ? t.primary : t.border,
                       width: 1.5,
                     ),
                   ),
@@ -445,15 +459,18 @@ class _ProductModalState extends State<ProductModal> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: active ? Colors.white : t.text,
+                        color: resaltado
+                            ? Colors.white
+                            : (quitar && active ? t.textMuted : t.text),
+                        decoration: quitar && active ? TextDecoration.lineThrough : null,
                       ),
-                      children: item.price > 0
+                      children: precio != null
                           ? [
                               TextSpan(
-                                text: ' +\$${_fmt(item.price)}',
+                                text: precio,
                                 style: TextStyle(
                                   fontWeight: FontWeight.w400,
-                                  color: active
+                                  color: resaltado
                                       ? Colors.white.withValues(alpha: 0.8)
                                       : t.textMuted,
                                 ),
@@ -736,48 +753,7 @@ class _ProductModalState extends State<ProductModal> {
                       ),
                     ],
 
-                    // ── Componentes (ingredientes informativos) — chips ─
-                    if (p.components.isNotEmpty) ...[
-                      const SizedBox(height: 14),
-                      Text(
-                        'INGREDIENTES',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1,
-                          color: t.textMuted,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: p.components
-                            .map(
-                              (comp) => Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: t.surfaceAlt,
-                                  borderRadius: BorderRadius.circular(99),
-                                  border: Border.all(color: t.border),
-                                ),
-                                child: Text(
-                                  comp,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: t.textMuted,
-                                  ),
-                                ),
-                              ),
-                            )
-                            .toList(),
-                      ),
-                    ],
-
-                    // ── Tamaños / Personalización / Adiciones ──────────
+                    // ── Tamaños / Ingredientes / Adiciones ─────────────
                     // React: hasVariants = sizes > 0 || ingredients > 0 || extras > 0
                     if (_hasVariants) ...[
                       const SizedBox(height: 16),
@@ -796,6 +772,7 @@ class _ProductModalState extends State<ProductModal> {
                               _variantSelector(
                                 t: t,
                                 title: 'Tamaños disponibles',
+                                modo: _ModoOpcion.precio,
                                 items: p.sizes
                                     .map(
                                       (s) => (
@@ -822,6 +799,7 @@ class _ProductModalState extends State<ProductModal> {
                                 title: (p.cantidadTitulo?.trim().isNotEmpty ?? false)
                                     ? p.cantidadTitulo!.trim()
                                     : 'Cantidad',
+                                modo: _ModoOpcion.precio,
                                 items: p.cantidades
                                     .map(
                                       (c) => (
@@ -840,11 +818,13 @@ class _ProductModalState extends State<ProductModal> {
                                 }),
                               ),
 
-                            // Personalización — multi-select
+                            // Ingredientes — ya vienen incluidos; tocar uno es pedirlo sin él
                             if (p.ingredients.isNotEmpty)
                               _variantSelector(
                                 t: t,
-                                title: 'Personalización',
+                                title: 'Ingredientes',
+                                ayuda: 'toca para quitar',
+                                modo: _ModoOpcion.quitar,
                                 items: p.ingredients
                                     .map(
                                       (i) => (
@@ -865,6 +845,7 @@ class _ProductModalState extends State<ProductModal> {
                               _variantSelector(
                                 t: t,
                                 title: 'Adiciones',
+                                modo: _ModoOpcion.suma,
                                 items: p.extras
                                     .map(
                                       (e) => (
@@ -1268,3 +1249,7 @@ class _ImageViewer extends StatelessWidget {
     );
   }
 }
+
+/// precio: tamaños y cantidades (su precio es el completo) · suma: adiciones (+$) ·
+/// quitar: ingredientes (ya vienen incluidos; sin precio).
+enum _ModoOpcion { precio, suma, quitar }

@@ -177,7 +177,7 @@ class ProductCard extends StatelessWidget {
                     ),
 
                     // Descripción — 12px, flex-1, máx 2 líneas
-                    // Si no hay description, muestra components unidos por coma
+                    // Si no hay description, muestra los ingredientes unidos por coma
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.only(top: 2),
@@ -292,11 +292,11 @@ class ProductCard extends StatelessWidget {
     );
   }
 
-  // Descripción: usa description si existe y no está vacía, sino components con coma
+  // Descripción: usa description si existe y no está vacía, sino los ingredientes con coma
   String _descriptionText() {
     final desc = product.description?.trim() ?? '';
     if (desc.isNotEmpty) return desc;
-    if (product.components.isNotEmpty) return product.components.join(', ');
+    if (product.ingredients.isNotEmpty) return product.ingredients.map((i) => i.label).join(', ');
     return '';
   }
 }
