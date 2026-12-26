@@ -6,16 +6,30 @@ import '../../../../../shared/app_colors.dart';
 import '../../../editor/live/editor_models.dart';
 import '../../models/public_menu_model.dart';
 import '../comun/guardar.dart';
+import 'seccion_topes.dart';
+import 'topes_grupo.dart';
 
 // Equivalente a src/modules/menu/public/edicion/producto/FormGrupos.jsx en React.
 
 /// Los grupos de opciones del menú que aplican al producto (se crean una vez y se usan en varios productos).
 class FormGrupos extends StatefulWidget {
-  const FormGrupos({super.key, required this.menuCodigo, required this.producto, required this.onListo});
+  const FormGrupos({
+    super.key,
+    required this.menuCodigo,
+    required this.producto,
+    required this.onListo,
+    this.cargarGrupos = _gruposDelMenu,
+    this.guardarParte = LiveEditorService.updateProductPart,
+  });
 
   final String menuCodigo;
   final MenuProduct producto;
   final Future<void> Function() onListo;
+  final Future<List<LiveGroup>> Function(String menuCodigo) cargarGrupos;
+  final Future<void> Function(String menuCodigo, String producto, String parte, Object cuerpo) guardarParte;
+
+  static Future<List<LiveGroup>> _gruposDelMenu(String menuCodigo) async =>
+      (await LiveEditorService.load(menuCodigo)).groups;
 
   @override
   State<FormGrupos> createState() => _FormGruposState();
@@ -26,16 +40,46 @@ const _maxGrupos = 6; // tope por producto (coincide con el backend)
 class _FormGruposState extends State<FormGrupos> with GuardarSeccion {
   List<LiveGroup>? _grupos;
   late final Set<String> _elegidos = {...widget.producto.grupoIds};
+  late final _topes = TopesProducto(widget.producto);
+  bool _mostrarErrores = false;
+
+  List<LiveGroup> get _conTopes =>
+      [for (final g in _grupos ?? const <LiveGroup>[]) if (_elegidos.contains(g.codigo) && usaTopes(g)) g];
+
+  // Las opciones ya guardadas se siguen viendo aunque se desmarque el grupo: el cliente las ve igual.
+  bool get _verTopes => _conTopes.isNotEmpty || _topes.conDatos;
 
   @override
   void initState() {
     super.initState();
-    LiveEditorService.load(widget.menuCodigo)
-        .then((m) => m.groups)
+    widget
+        .cargarGrupos(widget.menuCodigo)
         .catchError((_) => <LiveGroup>[])
         .then((g) {
       if (mounted) setState(() => _grupos = g);
     });
+  }
+
+  @override
+  void dispose() {
+    _topes.dispose();
+    super.dispose();
+  }
+
+  void _guardarTodo() {
+    if (_verTopes && _topes.filas.any(_topes.faltaNombre)) {
+      setState(() => _mostrarErrores = true);
+      return;
+    }
+    guardar(
+      () async {
+        await widget.guardarParte(widget.menuCodigo, widget.producto.id, 'grupos', [..._elegidos]);
+        if (_topes.cambio) {
+          await widget.guardarParte(widget.menuCodigo, widget.producto.id, 'cantidades', _topes.cuerpo);
+        }
+      },
+      onListo: widget.onListo,
+    );
   }
 
   @override
@@ -87,14 +131,15 @@ class _FormGruposState extends State<FormGrupos> with GuardarSeccion {
             child: const Text('Crear o editar grupos'),
           ),
         ),
-        const SizedBox(height: 8),
-        BotonGuardar(
-          guardando: guardando,
-          onPressed: () => guardar(
-            () => LiveEditorService.updateProductPart(widget.menuCodigo, widget.producto.id, 'grupos', [..._elegidos]),
-            onListo: widget.onListo,
+        if (_verTopes)
+          SeccionTopes(
+            topes: _topes,
+            grupos: _conTopes,
+            mostrarErrores: _mostrarErrores,
+            onCambio: () => setState(() {}),
           ),
-        ),
+        const SizedBox(height: 8),
+        BotonGuardar(guardando: guardando, onPressed: _guardarTodo),
       ],
     );
   }

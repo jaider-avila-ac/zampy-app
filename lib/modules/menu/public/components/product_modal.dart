@@ -798,7 +798,7 @@ class _ProductModalState extends State<ProductModal> {
                                 t: t,
                                 title: (p.cantidadTitulo?.trim().isNotEmpty ?? false)
                                     ? p.cantidadTitulo!.trim()
-                                    : 'Cantidad',
+                                    : 'Elige una opción',
                                 modo: _ModoOpcion.precio,
                                 items: p.cantidades
                                     .map(

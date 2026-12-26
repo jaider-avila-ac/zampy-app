@@ -110,7 +110,7 @@ class _GroupsLiveTabState extends State<GroupsLiveTab> {
                   for (final o in const [
                     ['ninguno', 'Sin límite', 'Elige las que quiera.'],
                     ['fijo', 'Número fijo', 'Elige hasta N opciones.'],
-                    ['segun_cantidad', 'Según la cantidad', 'El número lo da la opción de "Cantidad" elegida en el producto.'],
+                    ['segun_cantidad', 'Lo pongo en cada producto', 'Al marcar este grupo en un producto, ahí mismo escribes cuántas puede elegir y el precio (ej. "2 bolas", "4 ingredientes").'],
                   ])
                     _OpcionLimite(
                       activo: modo == o[0],
