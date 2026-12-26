@@ -188,7 +188,7 @@ class _PublishLiveTabState extends State<PublishLiveTab> {
                 Text(
                   (coupon!.activo
                           ? 'Cupón activo · ${coupon.diasRestantes} días'
-                          : 'Cupón listo (inicia al publicar) · ${coupon.diasTotal} días') +
+                          : 'Cupón listo (inicia al ${sub.activa ? 'terminar tu plan actual' : 'publicar'}) · ${coupon.diasTotal} días') +
                       (coupon.planNombre != null && coupon.planNombre!.isNotEmpty
                           ? ' · ${coupon.planNombre}'
                           : ''),
