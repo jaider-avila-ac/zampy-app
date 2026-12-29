@@ -9,6 +9,7 @@ import '../../../components/layout/sidebar.dart';
 import '../hooks/use_settings.dart';
 import '../../../services/notificaciones_locales.dart';
 import '../components/ajuste_interruptor.dart';
+import '../components/enlace_ajuste.dart';
 import '../components/sonido_avisos_tile.dart';
 import '../../../shared/responsive.dart';
 
@@ -54,7 +55,19 @@ class _SettingsView extends StatelessWidget {
             const SizedBox(height: 20),
 
             // ── Perfil ──────────────────────────────────────────────────────
-            _ProfileButton(onTap: () => context.push('/perfil')),
+            EnlaceAjuste(
+              icono: Icons.account_circle_outlined,
+              titulo: 'Mi perfil',
+              texto: 'Edita tu nombre, foto y datos personales',
+              onTap: () => context.push('/perfil'),
+            ),
+            const SizedBox(height: 12),
+            EnlaceAjuste(
+              icono: Icons.flag_outlined,
+              titulo: 'Mis reportes',
+              texto: 'El estado de lo que has reportado',
+              onTap: () => context.push('/settings/reportes'),
+            ),
             const SizedBox(height: 20),
 
             // ── Notificaciones del sistema ──────────────────────────────────
@@ -336,48 +349,6 @@ class _NotificationsTileState extends State<_NotificationsTile> {
         encendido: _on,
         onCambiar: _busy ? null : _cambiar,
       );
-}
-
-// ── Perfil ────────────────────────────────────────────────────────────────────
-
-class _ProfileButton extends StatelessWidget {
-  const _ProfileButton({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        decoration: BoxDecoration(
-          color:        Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border:       Border.all(color: AppColors.kCardBorder),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.account_circle_outlined,
-                size: 20, color: AppColors.kBlue),
-            const SizedBox(width: 12),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Mi perfil',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600,
-                          color: AppColors.kTextPrimary)),
-                  Text('Edita tu nombre, foto y datos personales',
-                      style: TextStyle(fontSize: 11, color: AppColors.kTextMuted)),
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right, size: 16, color: AppColors.kTextMuted),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 // ── Código de invitación ──────────────────────────────────────────────────────

@@ -20,6 +20,7 @@ IconData _iconFor(String tipo) => switch (tipo) {
   'PAGO_VENCIDO' => Icons.warning_amber_outlined,
   'SUSCRIPCION_SUSPENDIDA' || 'MENU_SUSPENDIDO' => Icons.block_outlined,
   'MENU_HABILITADO' => Icons.check_circle_outline,
+  'REPORTE_REVISADO' => Icons.flag_outlined,
   'PAGO_APROBADO' => Icons.check_circle_outline,
   'PAGO_RENOVACION' => Icons.check_circle_outline,
   'PLAN_ACTUALIZADO' => Icons.bolt_outlined,
@@ -63,6 +64,7 @@ String _labelFor(String tipo) => switch (tipo) {
   'CUPON_VENCIDO' => 'Cupón vencido —',
   'MENU_PUBLICADO' => 'Menú publicado —',
   'MENU_SUSPENDIDO' => 'Menú suspendido —',
+  'REPORTE_REVISADO' => 'Revisamos tu reporte en',
   'MENU_HABILITADO' => 'Suspensión levantada —',
   'NUEVO_PEDIDO' => 'realizó un pedido en',
   'PEDIDO_EN_PROCESO' => 'está preparando tu pedido',
@@ -89,6 +91,7 @@ const _tiposConAccion = {
   'PEDIDO_EN_PROCESO',
   'PEDIDO_ENTREGADO',
   'PEDIDO_CANCELADO',
+  'REPORTE_REVISADO',
 };
 
 // Tipos que dicen "Adquirir plan" (vs "Renovar plan")
@@ -361,6 +364,12 @@ class _NotificationItemState extends State<NotificationItem> {
                                     icon: Icons.receipt_long_outlined,
                                     label: 'Ver mis pedidos',
                                     onTap: () => widget.onNavigate('/pedidos'),
+                                  )
+                                else if (n.tipo == 'REPORTE_REVISADO')
+                                  _ActionLink(
+                                    icon: Icons.flag_outlined,
+                                    label: 'Ver mis reportes',
+                                    onTap: () => widget.onNavigate('/settings/reportes'),
                                   )
                                 else
                                   _ActionLink(

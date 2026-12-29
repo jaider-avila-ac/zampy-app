@@ -4,6 +4,8 @@ import 'package:zammpy_app/modules/auth/components/acepta_terminos.dart';
 import 'package:zammpy_app/modules/menu/public/components/resena_card.dart';
 import 'package:zammpy_app/modules/menu/public/models/public_menu_model.dart';
 import 'package:zammpy_app/modules/menu/public/models/review_model.dart';
+import 'package:zammpy_app/modules/profile/components/mi_reporte_card.dart';
+import 'package:zammpy_app/modules/profile/models/mi_reporte.dart';
 
 // Reportar una reseña, bloquear a quien la escribió y aceptar los Términos al crear la cuenta.
 
@@ -50,6 +52,16 @@ void main() {
     expect(find.byTooltip('Opciones de la reseña'), findsNothing);
     await tester.tap(find.text('Desbloquear'));
     expect(desbloqueada, isTrue);
+  });
+
+  testWidgets('quien reportó ve el resultado y lo que reportó', (tester) async {
+    await _montar(tester, MiReporteCard(reporte: MiReporte.fromJson({
+      'menu': 'Restaurante con un nombre bastante largo de verdad', 'resena': 'Algo ofensivo', 'motivo': 'Odio, acoso o violencia',
+      'fecha': 'hace 2 h', 'estado': 'retirado', 'resultado': 'Retiramos el contenido',
+    })));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Retiramos el contenido'), findsOneWidget);
+    expect(find.text('Algo ofensivo'), findsOneWidget);
   });
 
   testWidgets('los Términos caben en un teléfono pequeño', (tester) async {

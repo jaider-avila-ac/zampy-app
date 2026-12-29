@@ -257,7 +257,7 @@ class _ReviewsSectionState extends State<ReviewsSection> {
       context,
       HojaReporte(theme: widget.theme, menuSlug: widget.menuSlug!, resena: resena?.id),
     );
-    if (enviado == true) _showSnack('Reporte enviado. Lo vamos a revisar.');
+    if (enviado == true) _showSnack('Reporte enviado. Verás el resultado en Ajustes, Mis reportes.');
   }
 
   Future<void> _bloquear(ReviewModel resena) async {

@@ -64,6 +64,10 @@ class InteraccionService {
       ApiClient.instance.post('/api/v1/interacciones/menu/$slug/reportar',
           body: {'motivo': motivo, 'detalle': detalle, 'resena': resena});
 
+  /// { items, siguiente }: lo que reportó la persona, con su estado y resultado.
+  static Future<Map<String, dynamic>> misReportes({String? despues}) async => Map<String, dynamic>.from(
+      await ApiClient.instance.get('/api/v1/interacciones/mis-reportes', query: {'despues': ?despues}) as Map);
+
   static String _bloqueo(String slug, String resena) =>
       '/api/v1/interacciones/menu/$slug/resena/$resena/bloquear-autor';
 

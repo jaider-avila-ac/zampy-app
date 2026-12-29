@@ -33,6 +33,7 @@ import 'modules/repartidor/pages/repartidor_page.dart';
 import 'modules/mesero/utils/tomar_orden.dart';
 import 'modules/notifications/pages/notifications_page.dart';
 import 'modules/orders/pages/pedidos_page.dart';
+import 'modules/profile/pages/mis_reportes_page.dart';
 import 'modules/profile/pages/profile_page.dart';
 import 'modules/profile/pages/settings_page.dart';
 import 'modules/subscription/pages/checkout_page.dart';
@@ -219,6 +220,10 @@ GoRouter _buildRouter(AuthContext auth) {
       GoRoute(
         path: '/settings',
         builder: (context, state) => const SettingsPage(),
+      ),
+      GoRoute(
+        path: '/settings/reportes',
+        builder: (context, state) => const MisReportesPage(),
       ),
       GoRoute(
         path: '/suscripcion',
