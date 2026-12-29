@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../../shared/app_colors.dart';
 import '../../../../../shared/responsive.dart';
@@ -6,6 +7,7 @@ import '../../models/public_menu_model.dart';
 import '../categorias/form_categorias.dart';
 import '../negocio/form_imagen.dart';
 import '../negocio/form_informacion.dart';
+import '../producto/cupo_menu.dart';
 import '../producto/form_nuevo_producto.dart';
 import '../producto/form_parte_producto.dart';
 import '../tema/form_tema.dart';
@@ -132,14 +134,27 @@ class _FormularioSeccion extends StatelessWidget {
   final VoidCallback onCerrar;
   final TemaPanel tema;
 
+  void _verPlan(BuildContext context) {
+    final router = GoRouter.of(context);
+    onCerrar();
+    router.push('/menus/$menuCodigo/edit?tab=publish');
+  }
+
   @override
   Widget build(BuildContext context) {
+    final cupo = CupoMenu(
+      categorias: menu.categories,
+      productos: menu.products,
+      limites: menu.limites,
+      onVerPlan: menu.esPropio ? () => _verPlan(context) : null,
+    );
     if (seccion.startsWith('producto:') && datos is MenuProduct) {
       return FormParteProducto(
         seccion: seccion,
         menuCodigo: menuCodigo,
         producto: datos! as MenuProduct,
         categorias: menu.categories,
+        cupo: cupo,
         onListo: onListo,
       );
     }
@@ -162,6 +177,7 @@ class _FormularioSeccion extends StatelessWidget {
       'producto-nuevo' => FormNuevoProducto(
           menuCodigo: menuCodigo,
           categorias: menu.categories,
+          cupo: cupo,
           categoriaInicial: datos is String ? datos as String : null,
           onListo: onListo,
         ),

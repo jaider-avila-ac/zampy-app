@@ -1,5 +1,7 @@
 import 'dart:ui';
 
+import '../../../subscription/utils/cupo_productos.dart';
+
 import 'package:flutter/painting.dart' show Alignment;
 
 // Modelos de datos para el menú público
@@ -558,6 +560,7 @@ class PublicMenuData {
   final Map<String, dynamic>? horario;
   final String? categoriaCodigo;
   final MenuUbicacion? ubicacion;
+  final LimitesProductos limites; // cupos del plan: solo vienen al editar
 
   const PublicMenuData({
     required this.info,
@@ -574,6 +577,7 @@ class PublicMenuData {
     this.horario,
     this.categoriaCodigo,
     this.ubicacion,
+    this.limites = const LimitesProductos(),
   });
 
   PublicMenuData copyWithTheme(MenuTheme newTheme) => PublicMenuData(
@@ -591,6 +595,7 @@ class PublicMenuData {
     horario: horario,
     categoriaCodigo: categoriaCodigo,
     ubicacion: ubicacion,
+    limites: limites,
   );
 
   // incluirOcultos: el dueño o el editor ven también las categorías y productos ocultos (para editarlos)
@@ -677,6 +682,7 @@ class PublicMenuData {
       categoriaCodigo: (root['categoriaCodigo'] ?? root['categoria'])
           ?.toString(),
       ubicacion: ubicacion == null ? null : MenuUbicacion.fromJson(ubicacion),
+      limites: LimitesProductos.fromJson(asMap(root['subscription'])),
     );
   }
 

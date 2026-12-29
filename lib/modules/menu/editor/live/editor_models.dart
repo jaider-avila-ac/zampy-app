@@ -1,3 +1,5 @@
+import '../../../subscription/utils/cupo_productos.dart';
+
 class LiveInfo {
   String name;
   String slogan;
@@ -234,25 +236,22 @@ class LiveGroup {
 class LiveSubscription {
   final String estado;
   final String? tipoPlan;
-  final int? limiteProductosTotal;
+  final LimitesProductos limitesProductos;
   final int? limiteCategoriasTotal;
   final int? limiteColaboradores;
   final int? diasRestantes;
   final bool trialUsado;
   final bool pedidosHabilitados;
-  // lo decide el backend (cupos del plan): false = no cabe ni un producto más
-  final bool puedeCrearProducto;
 
   const LiveSubscription({
     this.estado = '',
     this.tipoPlan,
-    this.limiteProductosTotal,
+    this.limitesProductos = const LimitesProductos(),
     this.limiteCategoriasTotal,
     this.limiteColaboradores,
     this.diasRestantes,
     this.trialUsado = false,
     this.pedidosHabilitados = false,
-    this.puedeCrearProducto = true,
   });
 
   factory LiveSubscription.fromJson(Map<String, dynamic>? j) {
@@ -260,13 +259,12 @@ class LiveSubscription {
     return LiveSubscription(
       estado: j['estado'] as String? ?? '',
       tipoPlan: j['tipoPlan'] as String?,
-      limiteProductosTotal: (j['limiteProductosTotal'] as num?)?.toInt(),
+      limitesProductos: LimitesProductos.fromJson(j),
       limiteCategoriasTotal: (j['limiteCategoriasTotal'] as num?)?.toInt(),
       limiteColaboradores: (j['limiteColaboradores'] as num?)?.toInt(),
       diasRestantes: (j['diasRestantes'] as num?)?.toInt(),
       trialUsado: j['trialUsado'] == true,
       pedidosHabilitados: j['pedidosHabilitados'] == true,
-      puedeCrearProducto: j['puedeCrearProductoSinImagenes'] != false,
     );
   }
 

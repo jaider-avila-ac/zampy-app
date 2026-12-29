@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../../../../services/live_editor_service.dart';
 import '../../../../../shared/app_colors.dart';
+import '../../../../subscription/components/aviso_cupo.dart';
+import '../../../../subscription/utils/cupo_productos.dart';
 import '../../models/public_menu_model.dart';
 import '../comun/guardar.dart';
 import 'con_fotos.dart';
+import 'cupo_menu.dart';
 import 'foto_producto.dart';
 import 'selector_categoria.dart';
 
@@ -16,12 +19,14 @@ class FormNuevoProducto extends StatefulWidget {
     super.key,
     required this.menuCodigo,
     required this.categorias,
+    required this.cupo,
     this.categoriaInicial,
     required this.onListo,
   });
 
   final String menuCodigo;
   final List<MenuCategory> categorias;
+  final CupoMenu cupo;
   final String? categoriaInicial;
   final Future<void> Function() onListo;
 
@@ -46,16 +51,19 @@ class _FormNuevoProductoState extends State<FormNuevoProducto> with GuardarSecci
 
   bool get _pideFoto => conFotos(categoriaPorId(widget.categorias, _categoria));
 
+  AvisoCupoProductos? get _aviso => widget.cupo.aviso(_categoria);
+
   // La foto es opcional aunque la categoría sea "con imágenes": sin foto, el menú muestra el logo como respaldo.
   bool get _listo =>
       _categoria != null &&
+      _aviso == null &&
       _nombre.text.trim().isNotEmpty &&
       (double.tryParse(_precio.text) ?? 0) > 0;
 
   Future<void> _crear() => guardar(
-        () async {
-          final url = _pideFoto ? await _foto.resolver('menus/${widget.menuCodigo}/productos') : null;
-          await LiveEditorService.createProduct(widget.menuCodigo, {
+        () => (_pideFoto ? _foto : const FotoElegida()).guardarCon(
+          'menus/${widget.menuCodigo}/productos',
+          (url) => LiveEditorService.createProduct(widget.menuCodigo, {
             'categoryId': _categoria,
             'name': _nombre.text.trim(),
             'price': double.parse(_precio.text),
@@ -63,8 +71,8 @@ class _FormNuevoProductoState extends State<FormNuevoProducto> with GuardarSecci
             if (url != null && url.isNotEmpty) 'imageUrl': url,
             if (url != null && url.isNotEmpty) 'imagePosition': {'x': _foto.posicion.dx, 'y': _foto.posicion.dy},
             'isVisible': true,
-          });
-        },
+          }),
+        ),
         onListo: widget.onListo,
         mensaje: 'Producto creado',
       );
@@ -75,6 +83,7 @@ class _FormNuevoProductoState extends State<FormNuevoProducto> with GuardarSecci
       return const Text('Primero crea una categoría desde "Categorías".', style: TextStyle(fontSize: 13));
     }
     void refrescar(_) => setState(() {});
+    final aviso = _aviso;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -83,6 +92,7 @@ class _FormNuevoProductoState extends State<FormNuevoProducto> with GuardarSecci
           valor: _categoria,
           onChanged: (c) => setState(() => _categoria = c),
         ),
+        if (aviso != null) AvisoCupo(aviso: aviso, texto: 'Ver mi plan', onAccion: widget.cupo.onVerPlan),
         if (_pideFoto)
           FotoProducto(
             foto: _foto,

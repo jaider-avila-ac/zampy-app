@@ -62,11 +62,11 @@ void main() {
     Future<void> montar(WidgetTester tester, Map<String, dynamic> j) => tester.pumpWidget(
       MaterialApp(home: Scaffold(body: LimiteProductosCard(menu: LiveMenu.fromJson(j)))),
     );
-    Map<String, dynamic> sub({bool cabe = false, String plan = 'basico'}) => {
+    Map<String, dynamic> sub({int limite = 2, int extra = 0, String plan = 'basico'}) => {
       'estado': 'ACTIVE',
       'tipoPlan': plan,
-      'limiteProductosTotal': 2,
-      'puedeCrearProductoSinImagenes': cabe,
+      'limiteProductos': limite,
+      'limiteProductosTotal': limite + extra,
     };
 
     testWidgets('alcanzado y superado', (tester) async {
@@ -78,9 +78,15 @@ void main() {
       expect(find.text('Actualizar plan'), findsOneWidget);
     });
 
+    testWidgets('también avisa cuando solo se llenó el cupo con foto', (tester) async {
+      await montar(tester, _json(subscription: sub(extra: 20), productos: 2));
+      expect(find.text('Límite de productos con foto alcanzado'), findsOneWidget);
+      expect(find.textContaining('Puedes agregar 20 más en categorías de solo texto.'), findsOneWidget);
+    });
+
     testWidgets('no aparece si cabe, en la prueba gratis ni sin suscripción; el colaborador no paga', (tester) async {
       for (final j in [
-        _json(subscription: sub(cabe: true)),
+        _json(subscription: sub()),
         _json(subscription: sub(plan: 'trial'), productos: 2),
         _json(),
       ]) {

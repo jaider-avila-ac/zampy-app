@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../services/live_editor_service.dart';
+import '../../../../subscription/components/aviso_cupo.dart';
+import '../../../../subscription/utils/cupo_productos.dart';
 import '../../models/public_menu_model.dart';
 import '../comun/guardar.dart';
 import 'con_fotos.dart';
+import 'cupo_menu.dart';
 import 'foto_producto.dart';
 import 'selector_categoria.dart';
 
@@ -16,12 +19,14 @@ class FormProductoBasico extends StatefulWidget {
     required this.menuCodigo,
     required this.producto,
     required this.categorias,
+    required this.cupo,
     required this.onListo,
   });
 
   final String menuCodigo;
   final MenuProduct producto;
   final List<MenuCategory> categorias;
+  final CupoMenu cupo;
   final Future<void> Function() onListo;
 
   @override
@@ -48,9 +53,12 @@ class _FormProductoBasicoState extends State<FormProductoBasico> with GuardarSec
 
   bool get _pideFoto => conFotos(categoriaPorId(widget.categorias, _categoria));
 
+  AvisoCupoProductos? get _aviso =>
+      _categoria == _p.categoryId ? null : widget.cupo.aviso(_categoria, moviendo: _p);
+
   // La foto es opcional aunque la categoría sea "con imágenes": sin foto, el menú muestra el logo como respaldo.
   bool get _listo =>
-      _nombre.text.trim().isNotEmpty && (double.tryParse(_precio.text) ?? 0) > 0;
+      _aviso == null && _nombre.text.trim().isNotEmpty && (double.tryParse(_precio.text) ?? 0) > 0;
 
   Future<void> _guardar() => guardar(
         () async {
@@ -61,13 +69,15 @@ class _FormProductoBasicoState extends State<FormProductoBasico> with GuardarSec
             'isFeatured': _destacado,
           };
           if (_categoria != _p.categoryId) datos['categoryId'] = _categoria;
-          if (_pideFoto && (_foto.archivo != null || _foto.url != _p.imageUrl)) {
-            datos['imageUrl'] = await _foto.resolver('menus/${widget.menuCodigo}/productos') ?? '';
-          }
           if (_pideFoto && _foto.posicion != _posicionInicial) {
             datos['imagePosition'] = {'x': _foto.posicion.dx, 'y': _foto.posicion.dy};
           }
-          await LiveEditorService.updateProductBasic(widget.menuCodigo, _p.id, datos);
+          Future<void> enviar() => LiveEditorService.updateProductBasic(widget.menuCodigo, _p.id, datos);
+          if (!_pideFoto || (_foto.archivo == null && _foto.url == _p.imageUrl)) return enviar();
+          await _foto.guardarCon('menus/${widget.menuCodigo}/productos', (url) {
+            datos['imageUrl'] = url ?? '';
+            return enviar();
+          });
         },
         onListo: widget.onListo,
       );
@@ -75,6 +85,7 @@ class _FormProductoBasicoState extends State<FormProductoBasico> with GuardarSec
   @override
   Widget build(BuildContext context) {
     void refrescar(_) => setState(() {});
+    final aviso = _aviso;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -83,6 +94,7 @@ class _FormProductoBasicoState extends State<FormProductoBasico> with GuardarSec
           valor: _categoria,
           onChanged: (c) => setState(() => _categoria = c),
         ),
+        if (aviso != null) AvisoCupo(aviso: aviso, texto: 'Ver mi plan', onAccion: widget.cupo.onVerPlan),
         if (_pideFoto) FotoProducto(foto: _foto, onCambio: (f) => setState(() => _foto = f)),
         CampoTexto(etiqueta: 'Nombre', controller: _nombre, maxLength: 60, requerido: true, onChanged: refrescar),
         CampoTexto(etiqueta: 'Precio', controller: _precio, requerido: true,

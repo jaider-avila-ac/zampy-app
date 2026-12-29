@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../models/public_menu_model.dart';
+import 'cupo_menu.dart';
 import 'form_grupos.dart';
 import 'form_opciones.dart';
 import 'form_producto_basico.dart';
@@ -16,6 +17,7 @@ class FormParteProducto extends StatelessWidget {
     required this.menuCodigo,
     required this.producto,
     required this.categorias,
+    required this.cupo,
     required this.onListo,
   });
 
@@ -23,13 +25,15 @@ class FormParteProducto extends StatelessWidget {
   final String menuCodigo;
   final MenuProduct producto;
   final List<MenuCategory> categorias;
+  final CupoMenu cupo;
   final Future<void> Function() onListo;
 
   @override
   Widget build(BuildContext context) {
     final parte = seccion.split(':').last;
     return switch (parte) {
-      'basico' => FormProductoBasico(menuCodigo: menuCodigo, producto: producto, categorias: categorias, onListo: onListo),
+      'basico' => FormProductoBasico(
+          menuCodigo: menuCodigo, producto: producto, categorias: categorias, cupo: cupo, onListo: onListo),
       'tamanos' || 'ingredientes' || 'adiciones' =>
         FormOpciones(key: ValueKey(parte), menuCodigo: menuCodigo, producto: producto, tipo: parte, onListo: onListo),
       'grupos' => FormGrupos(menuCodigo: menuCodigo, producto: producto, onListo: onListo),
