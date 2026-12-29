@@ -5,6 +5,7 @@ import '../../../../components/menu_page.dart';
 import '../../../../shared/app_colors.dart';
 import '../edicion/menu_editable.dart';
 import '../../../mesero/utils/tomar_orden.dart';
+import '../components/menu_mesero.dart';
 import '../hooks/use_public_menu.dart';
 
 // Equivalente a src/pages/PublicMenuPage.jsx en React
@@ -127,6 +128,14 @@ class _PublicMenuView extends StatelessWidget {
       );
     }
 
+    final destino = mesero;
+    if (destino != null && menu.menuId != null) {
+      return Scaffold(
+        backgroundColor: menu.theme.bg,
+        body: SafeArea(child: MenuMesero(menu: menu, slug: slug, destino: destino)),
+      );
+    }
+
     return Scaffold(
       backgroundColor: menu.theme.bg,
       body: SafeArea(
@@ -138,7 +147,6 @@ class _PublicMenuView extends StatelessWidget {
           staffMode: staffMode,
           esPropio: menu.esPropio || ctrl.esEditor,
           initialProductId: initialProductId,
-          mesero: mesero,
         ),
       ),
     );

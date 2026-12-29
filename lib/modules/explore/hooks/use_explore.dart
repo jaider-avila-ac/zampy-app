@@ -83,7 +83,7 @@ class ExploreController extends ChangeNotifier with WidgetsBindingObserver {
   bool get platosAbierto => _platosAbierto;
   bool get noInternet => _noInternet;
   bool get initialLoading =>
-      _filtrosLoading || (_menuLoading && _menus.isEmpty);
+      !_initialized || _filtrosLoading || (_menuLoading && _menus.isEmpty);
   bool get hasAnyData =>
       _menus.isNotEmpty ||
       _productos.isNotEmpty ||

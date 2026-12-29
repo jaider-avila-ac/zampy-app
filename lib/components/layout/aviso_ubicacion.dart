@@ -10,7 +10,7 @@ import '../../context/auth_context.dart';
 
 bool _muestraAviso(String path) {
   if (path == '/perfil') return false;
-  if (path.startsWith('/menu/') || path.startsWith('/preview/')) return false;
+  if (path.startsWith('/menu/') || path.startsWith('/mesa/') || path.startsWith('/preview/')) return false;
   if (path.startsWith('/auth/') || path.startsWith('/invite/')) return false;
   if (path == '/login' || path == '/register') return false;
   return true;

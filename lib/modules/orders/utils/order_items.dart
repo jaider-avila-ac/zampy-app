@@ -6,7 +6,7 @@
 // extraDetails, grupoDetails, promo, priceBreakdown, note, quantity.
 
 List<String> _strings(dynamic v) =>
-    v is List ? v.map((e) => e.toString()).toList() : const [];
+    v is List ? v.map((e) => e.toString()).toList() : [];
 
 num _num(dynamic v) => v is num ? v : num.tryParse('$v') ?? 0;
 

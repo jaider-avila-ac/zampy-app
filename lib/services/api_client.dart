@@ -77,6 +77,7 @@ class ApiClient {
     Map<String, String>? query,
     Map<String, String>? headers,
     bool auth = true,
+    Future<void> Function(Map<String, String> encabezados)? alResponder,
   }) async {
     var response = await _send(
       method,
@@ -103,6 +104,7 @@ class ApiClient {
       }
     }
 
+    await alResponder?.call(response.headers);
     return _decode(response);
   }
 

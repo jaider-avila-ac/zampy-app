@@ -25,6 +25,7 @@ import 'modules/menu/editor/info/menu_info_page.dart';
 import 'modules/menu/editor/stats/pages/estadisticas_page.dart';
 import 'modules/menu/public/pages/demo_preview_page.dart';
 import 'modules/menu/public/pages/public_menu_page.dart';
+import 'modules/mesa/pages/mesa_cliente_page.dart';
 import 'modules/mesero/pages/mesero_page.dart';
 import 'modules/repartidor/pages/repartidor_page.dart';
 import 'modules/mesero/utils/tomar_orden.dart';
@@ -39,28 +40,16 @@ import 'modules/subscription/pages/suscripcion_overview_page.dart';
 import 'modules/subscription/pages/suscripcion_page.dart';
 import 'services/auth_redirect.dart';
 import 'shared/app_colors.dart';
+import 'shared/enlaces.dart';
 
 // Solo PageRoute: así el "silentRefresh" al volver a Explorar se dispara con navegaciones de
 // página reales, NO al cerrar un popup/menú (⋯) o un diálogo (que también son ModalRoute).
 final routeObserver = RouteObserver<PageRoute<void>>();
 
-// Rutas propias de la app de un solo segmento (nunca son el slug de un menú).
-const _rutasReservadas = {
-  'menus', 'perfil', 'settings', 'notifications', 'logros', 'pedidos',
-  'invitaciones', 'suscripcion', 'login', 'register', 'explore', 'about',
-  'menu', 'auth', 'invite', 'billing', 'mesero', 'cocina', 'repartidor', 'preview',
-};
-
-/// Un menú vive en `/slug` (un solo segmento que no es una ruta reservada), como en React.
-bool esSlugDeMenu(String path) {
-  final segs = path.split('/').where((s) => s.isNotEmpty).toList();
-  return segs.length == 1 && !_rutasReservadas.contains(segs.first);
-}
-
 bool _isPublicPath(String path) {
   if (path == '/' || path == '/explore' || path == '/about') return true;
   if (path == '/preview/demo') return true;
-  if (path.startsWith('/menu/')) return true;
+  if (path.startsWith('/menu/') || path.startsWith('/mesa/')) return true;
   if (path.startsWith('/invite/')) return true;
   if (path == '/login' || path == '/register') return true;
   if (path == '/auth/verify-sent' ||
@@ -122,6 +111,14 @@ GoRouter _buildRouter(AuthContext auth) {
             editar: query['editar'],
             mesero: DestinoOrden.deQuery(query),
           );
+        },
+      ),
+      // el cliente en la mesa: lo que abre el QR impreso
+      GoRoute(
+        path: '/mesa/:qr',
+        builder: (context, state) {
+          final qr = state.pathParameters['qr'] ?? '';
+          return MesaClientePage(key: ValueKey(qr), qr: qr);
         },
       ),
       GoRoute(

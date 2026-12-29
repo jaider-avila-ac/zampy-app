@@ -28,7 +28,7 @@ class ProductModal extends StatefulWidget {
     this.onConfiguredAdd,
   });
 
-  /// Personal del negocio (staffMode): recibe el ítem configurado (misma forma que el carrito) en lugar de ir al
+  /// La orden de una mesa (del mesero, con staffMode, o de un cliente): recibe el ítem configurado (misma forma que el carrito) en lugar de ir al
   /// carrito, como onConfiguredAdd de React. La hoja se cierra al agregar.
   final void Function(Map<String, dynamic> item)? onConfiguredAdd;
 
@@ -88,7 +88,7 @@ class _ProductModalState extends State<ProductModal> {
   final List<String> _selIngredients = [];
   final List<String> _selExtras = [];
   final Map<String, Set<String>> _selGrupos = {};
-  final _notaCocina = TextEditingController(); // solo personal (staffMode)
+  final _notaCocina = TextEditingController(); // solo en la orden de una mesa
 
   @override
   void initState() {
@@ -241,7 +241,7 @@ class _ProductModalState extends State<ProductModal> {
 
   // ── Carrito (pedidos activos) ─────────────────────────────────────────────
 
-  /// El personal arma una orden (mesero en una mesa, o el admin agregando a una cuenta): nota para cocina y
+  /// Se arma la orden de una mesa: nota para cocina y
   /// "Agregar a la orden". Con ?staff=1 (repartidor) solo se consulta el menú.
   bool get _tomaOrden => widget.onConfiguredAdd != null;
 
@@ -1051,7 +1051,7 @@ class _ProductModalState extends State<ProductModal> {
                       ),
                     ],
 
-                    // el personal deja una nota para cocina (igual que React)
+                    // en una mesa se puede dejar una nota para cocina (igual que React)
                     if (_tomaOrden) ...[
                       const SizedBox(height: 16),
                       Text(
@@ -1105,7 +1105,7 @@ class _ProductModalState extends State<ProductModal> {
                           ),
                           icon: const Icon(Icons.shopping_cart_outlined, size: 17),
                           label: Text(
-                            _tomaOrden ? 'Agregar a la orden' : 'Agregar al carrito',
+                            !_tomaOrden ? 'Agregar al carrito' : (widget.staffMode ? 'Agregar a la orden' : 'Agregar al pedido'),
                             style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
                           ),
                         ),

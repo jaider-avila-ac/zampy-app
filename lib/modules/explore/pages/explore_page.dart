@@ -12,6 +12,7 @@ import '../../../context/auth_context.dart';
 import '../../../context/likes_context.dart';
 import '../../../context/notificacion_context.dart';
 import '../../../shared/app_colors.dart';
+import '../../../shared/enlaces.dart';
 import '../../../shared/splash_screen.dart';
 import '../components/filtros.dart';
 import '../components/infinite_explorer.dart';
@@ -69,10 +70,13 @@ class _ExploreViewState extends State<_ExploreView> with RouteAware {
 
     if (!_initialized) {
       _initialized = true;
-      final auth = context.read<AuthContext>();
       final ctrl = context.read<ExploreController>();
-      ctrl.init(isLoggedIn: auth.isLoggedIn);
       _splashVisible = ctrl.initialLoading;
+      // la carga avisa apenas empieza: no puede ser mientras se está dibujando
+      final conSesion = context.read<AuthContext>().isLoggedIn;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ctrl.init(isLoggedIn: conSesion);
+      });
     }
   }
 
@@ -141,9 +145,9 @@ class _ExploreViewState extends State<_ExploreView> with RouteAware {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => _QrScannerSheet(
-        onSlugDetected: (slug) {
+        onRuta: (ruta) {
           Navigator.of(context).pop();
-          context.push('/menu/$slug');
+          context.push(ruta);
         },
       ),
     );
@@ -991,9 +995,10 @@ class _UserAvatar extends StatelessWidget {
 
 // ── Escáner QR ────────────────────────────────────────────────────────────────
 class _QrScannerSheet extends StatefulWidget {
-  const _QrScannerSheet({required this.onSlugDetected});
+  const _QrScannerSheet({required this.onRuta});
 
-  final void Function(String slug) onSlugDetected;
+  /// A dónde lleva el código dentro de la app.
+  final void Function(String ruta) onRuta;
 
   @override
   State<_QrScannerSheet> createState() => _QrScannerSheetState();
@@ -1019,13 +1024,13 @@ class _QrScannerSheetState extends State<_QrScannerSheet> {
   void _onDetect(BarcodeCapture capture) {
     if (_handled) return;
     final raw = capture.barcodes.firstOrNull?.rawValue ?? '';
-    final slug = _zammpySlug(raw);
-    if (slug != null) {
+    final ruta = rutaDeQr(raw);
+    if (ruta != null) {
       _handled = true;
-      widget.onSlugDetected(slug);
+      widget.onRuta(ruta);
     } else if (raw.isNotEmpty) {
       _handled = true;
-      setState(() => _errorMsg = 'El QR no pertenece a un menú de Zammpy');
+      setState(() => _errorMsg = 'Este código no es de Zammpy');
       Future.delayed(const Duration(seconds: 2), () {
         if (mounted) {
           setState(() {
@@ -1034,28 +1039,6 @@ class _QrScannerSheetState extends State<_QrScannerSheet> {
           });
         }
       });
-    }
-  }
-
-  String? _zammpySlug(String url) {
-    try {
-      final uri = Uri.parse(url);
-      final host = uri.host.toLowerCase();
-      const valid = {'zammpy.com', 'www.zammpy.com', 'app.zammpy.com'};
-      if (!valid.contains(host)) return null;
-      final segs = uri.pathSegments.where((s) => s.isNotEmpty).toList();
-      // QR viejo: /menu/<slug>
-      if (segs.length >= 2 && segs[0] == 'menu') return segs[1];
-      // QR nuevo: /<slug> (el menú vive en la raíz; se descartan las rutas propias de la app)
-      const reservadas = {
-        'menu', 'menus', 'explore', 'login', 'register', 'auth', 'about',
-        'perfil', 'settings', 'notifications', 'logros', 'invitaciones',
-        'pedidos', 'suscripcion', 'billing', 'mesero', 'repartidor', 'preview', 'invite',
-      };
-      if (segs.length == 1 && !reservadas.contains(segs[0])) return segs[0];
-      return null;
-    } catch (_) {
-      return null;
     }
   }
 
@@ -1134,7 +1117,7 @@ class _QrScannerSheetState extends State<_QrScannerSheet> {
                     const SizedBox(width: 8),
                     const Expanded(
                       child: Text(
-                        'Escanear menú Zammpy',
+                        'Escanear código de Zammpy',
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 14,

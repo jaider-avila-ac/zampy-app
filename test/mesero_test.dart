@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' hide MenuTheme;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zammpy_app/modules/menu/public/components/order_sheet.dart';
+import 'package:zammpy_app/modules/menu/public/components/hoja_orden.dart';
+import 'package:zammpy_app/modules/menu/public/hooks/orden.dart';
 import 'package:zammpy_app/modules/menu/public/models/public_menu_model.dart';
 import 'package:zammpy_app/modules/mesero/components/mesa_card.dart';
 import 'package:zammpy_app/modules/mesero/components/panel/cabecera_mesa.dart';
@@ -11,7 +12,6 @@ import 'package:zammpy_app/context/notificacion_context.dart';
 import 'package:zammpy_app/modules/mesero/components/qr/cupo_sheet.dart';
 import 'package:zammpy_app/modules/mesero/components/qr/qr_mesa.dart';
 import 'package:zammpy_app/modules/mesero/hooks/solicitudes_acceso.dart';
-import 'package:zammpy_app/modules/mesero/hooks/use_orden_mesero.dart';
 import 'package:zammpy_app/modules/mesero/utils/estado_ronda.dart';
 import 'package:zammpy_app/modules/mesero/utils/tomar_orden.dart';
 import 'package:zammpy_app/modules/orders/models/cuenta_mesa.dart';
@@ -102,7 +102,7 @@ void main() {
   });
 
   test('la orden suma la misma configuración, cambia cantidades y quita', () {
-    final o = UseOrdenMesero(menu: 'MEN1', destino: const DestinoOrden(mesaCodigo: 'MES1', mesaNombre: 'Mesa 1'));
+    final o = Orden();
     o.agregar(_item('Arepa', 5000));
     o.agregar(_item('Arepa', 5000));
     o.agregar(_item('Jugo', 4000));
@@ -110,7 +110,7 @@ void main() {
     expect(o.cantidad, 3);
     expect(o.total, 14000);
     final arepa = o.items.first;
-    o.cantidadDe(buildOrderItemKey(arepa), -2); // llega a 0: se quita
+    o.cambiarCantidad(buildOrderItemKey(arepa), -2); // llega a 0: se quita
     expect(o.items, hasLength(1));
     o.dispose();
   });
@@ -289,21 +289,41 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('OrderSheet explica la cuenta nueva y muestra el total', (tester) async {
-      final o = UseOrdenMesero(
-        menu: 'MEN1',
-        destino: const DestinoOrden(mesaCodigo: 'MES1', mesaNombre: 'Mesa 3', nuevaCuenta: true),
-      )..agregar(_item('Bandeja', 25000));
+    testWidgets('la orden conserva su id al reintentar y se vacía al enviarse', (tester) async {
+      final o = Orden()..agregar(_item('Bandeja', 25000));
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(360, 900);
       addTearDown(tester.view.reset);
+      final enviados = <PedidoNuevo>[];
       await tester.pumpWidget(MaterialApp(
-        home: Scaffold(body: OrderSheet(orden: o, theme: const MenuTheme(primary: Color(0xFF4F46E5)))),
+        home: Scaffold(
+          body: HojaOrden(
+            orden: o,
+            theme: const MenuTheme(primary: Color(0xFF4F46E5)),
+            titulo: 'La orden',
+            mesaNombre: 'Mesa 3',
+            nota: (etiqueta: 'Nota', ejemplo: 'Ej', ayuda: 'Abre una cuenta nueva en Mesa 3.'),
+            textoEnviar: 'Confirmar orden',
+            exito: (titulo: '¡Orden enviada!', texto: 'Se agregó.', otra: 'Volver a la mesa'),
+            onEnviar: (p) async {
+              enviados.add(p);
+              if (enviados.length == 1) throw Exception('sin señal');
+            },
+          ),
+        ),
       ));
       expect(find.text('Bandeja'), findsOneWidget);
-      expect(find.textContaining('Abre una cuenta nueva y separada en Mesa 3'), findsOneWidget);
-      expect(find.text(r'$25.000'), findsWidgets);
-      expect(find.text('Confirmar orden'), findsOneWidget);
+      expect(find.text('Abre una cuenta nueva en Mesa 3.'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'sin sal');
+      await tester.tap(find.text('Confirmar orden'));
+      await tester.pumpAndSettle();
+      expect(o.items, hasLength(1)); // falló: la orden sigue ahí
+      await tester.tap(find.text('Confirmar orden'));
+      await tester.pumpAndSettle();
+      expect(enviados[1].requestId, enviados[0].requestId);
+      expect(enviados[1].nota, 'sin sal');
+      expect(find.text('¡Orden enviada!'), findsOneWidget);
+      expect(o.items, isEmpty);
       expect(tester.takeException(), isNull);
     });
   });
