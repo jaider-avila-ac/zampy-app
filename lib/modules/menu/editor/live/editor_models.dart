@@ -237,7 +237,6 @@ class LiveSubscription {
   final String estado;
   final String? tipoPlan;
   final LimitesPlan limites;
-  final int? limiteCategoriasTotal;
   final int? limiteColaboradores;
   final int? diasRestantes;
   final bool trialUsado;
@@ -247,7 +246,6 @@ class LiveSubscription {
     this.estado = '',
     this.tipoPlan,
     this.limites = const LimitesPlan(),
-    this.limiteCategoriasTotal,
     this.limiteColaboradores,
     this.diasRestantes,
     this.trialUsado = false,
@@ -260,7 +258,6 @@ class LiveSubscription {
       estado: j['estado'] as String? ?? '',
       tipoPlan: j['tipoPlan'] as String?,
       limites: LimitesPlan.fromJson(j),
-      limiteCategoriasTotal: (j['limiteCategoriasTotal'] as num?)?.toInt(),
       limiteColaboradores: (j['limiteColaboradores'] as num?)?.toInt(),
       diasRestantes: (j['diasRestantes'] as num?)?.toInt(),
       trialUsado: j['trialUsado'] == true,
