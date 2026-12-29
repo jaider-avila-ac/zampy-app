@@ -1,6 +1,7 @@
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart' hide MenuTheme;
 import 'package:provider/provider.dart';
+import '../../../../components/ui/imagen_red.dart';
 import '../../../../shared/responsive.dart';
 
 import '../../../../components/ui/auth_required_modal.dart';
@@ -532,6 +533,7 @@ class _ProductModalState extends State<ProductModal> {
                             children: [
                               ProductImage(
                                 url: imgSrc,
+                                ancho: MediaQuery.sizeOf(context).width,
                                 logoUrl: widget.info?.logoUrl,
                                 alignment: p.imageAlignment,
                                 fit: BoxFit.cover,
@@ -1201,10 +1203,7 @@ class _ImageViewer extends StatelessWidget {
                       ),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(cardRadius),
-                        child: Image.network(
-                          imgSrc,
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, err, stack) => Container(
+                        child: ImagenRed(imgSrc, ancho: size.width, fit: BoxFit.contain, respaldo: Container(
                             width: size.width * 0.88,
                             height: size.height * 0.40,
                             color: const Color(0xFF1E293B),
@@ -1213,8 +1212,7 @@ class _ImageViewer extends StatelessWidget {
                               color: Colors.white38,
                               size: 48,
                             ),
-                          ),
-                        ),
+                          )),
                       ),
                     ),
                     // Botón cerrar — top-right fuera de la imagen (equiv. -top-3 -right-3)

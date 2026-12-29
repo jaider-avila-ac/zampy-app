@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../components/ui/imagen_red.dart';
 import '../../../shared/app_colors.dart';
 import '../models/explore_models.dart';
 import 'acciones_tarjeta.dart';
@@ -55,15 +56,11 @@ class MenuCard extends StatelessWidget {
                 ),
                 clipBehavior: Clip.hardEdge,
                 child: menu.logoUrl != null && menu.logoUrl!.isNotEmpty
-                    ? Image.network(
-                        menu.logoUrl!,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stack) => const Icon(
+                    ? ImagenRed(menu.logoUrl!, ancho: 56, respaldo: const Icon(
                           Icons.storefront_outlined,
                           color: Color(0xFFA5B4FC),
                           size: 24,
-                        ),
-                      )
+                        ))
                     : const Icon(
                         Icons.storefront_outlined,
                         color: Color(0xFFA5B4FC),

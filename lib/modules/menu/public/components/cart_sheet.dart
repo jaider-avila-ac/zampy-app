@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide MenuTheme;
 import 'package:provider/provider.dart';
+import '../../../../components/ui/imagen_red.dart';
 import '../../../../shared/responsive.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -507,7 +508,7 @@ class CartItemTile extends StatelessWidget {
               width: 48,
               height: 48,
               child: img != null && img.isNotEmpty
-                  ? Image.network(img, fit: BoxFit.cover, errorBuilder: (_, _, _) => ColoredBox(color: t.border))
+                  ? ImagenRed(img, ancho: 48, respaldo: ColoredBox(color: t.border))
                   : ColoredBox(color: t.border),
             ),
           ),

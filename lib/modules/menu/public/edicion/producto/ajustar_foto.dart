@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../../../../../components/ui/imagen_red.dart';
 import '../../../../../shared/app_colors.dart';
 
 // Equivalente a src/modules/menu/public/edicion/producto/AjustarFoto.jsx en React.
@@ -39,8 +40,8 @@ class _AjustarFotoState extends State<AjustarFoto> {
     final p = widget.posicion;
     final alineacion = Alignment(p.dx / 50 - 1, p.dy / 50 - 1);
     final imagen = widget.archivo != null
-        ? Image.file(widget.archivo!, fit: BoxFit.cover, alignment: alineacion)
-        : Image.network(widget.url!, fit: BoxFit.cover, alignment: alineacion);
+        ? Image.file(widget.archivo!, cacheWidth: 960, fit: BoxFit.cover, alignment: alineacion)
+        : ImagenRed(widget.url!, ancho: 400, alignment: alineacion);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

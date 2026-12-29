@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show SystemNavigator;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
 
+import '../../../components/ui/imagen_red.dart';
 import '../../../app.dart' show routeObserver;
 import '../../../components/layout/sidebar.dart';
 import '../../../components/ui/auth_required_modal.dart';
@@ -12,8 +12,8 @@ import '../../../context/auth_context.dart';
 import '../../../context/likes_context.dart';
 import '../../../context/notificacion_context.dart';
 import '../../../shared/app_colors.dart';
-import '../../../shared/enlaces.dart';
 import '../../../shared/splash_screen.dart';
+import '../components/escaner_qr.dart';
 import '../components/filtros.dart';
 import '../components/infinite_explorer.dart';
 import '../components/menu_card.dart';
@@ -144,7 +144,7 @@ class _ExploreViewState extends State<_ExploreView> with RouteAware {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _QrScannerSheet(
+      builder: (_) => EscanerQr(
         onRuta: (ruta) {
           Navigator.of(context).pop();
           context.push(ruta);
@@ -221,14 +221,21 @@ class _ExploreViewState extends State<_ExploreView> with RouteAware {
             slivers: [
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-                sliver: SliverList(
-                  delegate: SliverChildListDelegate([
-                    _DemoBanner(onTap: () => context.push('/preview/demo')),
-                    const SizedBox(height: 20),
-                    const _DiscoverHeader(),
-                    const SizedBox(height: 14),
-                    _ExploreTabs(vista: ctrl.vista, onChanged: ctrl.setVista),
-                    const SizedBox(height: 16),
+                sliver: SliverMainAxisGroup(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _DemoBanner(onTap: () => context.push('/preview/demo')),
+                          const SizedBox(height: 20),
+                          const _DiscoverHeader(),
+                          const SizedBox(height: 14),
+                          _ExploreTabs(vista: ctrl.vista, onChanged: ctrl.setVista),
+                          const SizedBox(height: 16),
+                        ],
+                      ),
+                    ),
                     _ExploreBody(
                       ctrl: ctrl,
                       likes: context.watch<LikesContext>(),
@@ -242,7 +249,7 @@ class _ExploreViewState extends State<_ExploreView> with RouteAware {
                       ),
                       onRequireLogin: _requireLogin,
                     ),
-                  ]),
+                  ],
                 ),
               ),
             ],
@@ -390,9 +397,9 @@ class _ExploreBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final menusTab = ctrl.vista == 'menus';
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+    return SliverMainAxisGroup(slivers: [
+      SliverToBoxAdapter(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _SearchBar(
           value: menusTab ? ctrl.search : ctrl.busquedaPlatos,
           hintText: menusTab
@@ -423,14 +430,18 @@ class _ExploreBody extends StatelessWidget {
           const _NoInternetBanner(),
           const SizedBox(height: 12),
         ],
+        ]),
+      ),
         if (menusTab) ...[
           if (ctrl.showingSearch)
-            _SearchResults(
-              ctrl: ctrl,
-              likes: likes,
-              onOpenMenu: onOpenMenu,
-              onToggleMenu: onToggleMenu,
-              onRequireLogin: onRequireLogin,
+            SliverToBoxAdapter(
+              child: _SearchResults(
+                ctrl: ctrl,
+                likes: likes,
+                onOpenMenu: onOpenMenu,
+                onToggleMenu: onToggleMenu,
+                onRequireLogin: onRequireLogin,
+              ),
             )
           else
             InfiniteExplorer(
@@ -459,8 +470,7 @@ class _ExploreBody extends StatelessWidget {
             onToggleLike: onToggleProducto,
             onRequireLogin: onRequireLogin,
           ),
-      ],
-    );
+      ]);
   }
 }
 
@@ -680,11 +690,10 @@ class _DemoBanner extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Image.network(
+              ImagenRed(
                 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=1200&q=75',
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stack) =>
-                    Container(color: AppColors.kSkeleton),
+                ancho: MediaQuery.sizeOf(context).width,
+                respaldo: Container(color: AppColors.kSkeleton),
               ),
               const DecoratedBox(
                 decoration: BoxDecoration(
@@ -963,7 +972,7 @@ class _UserAvatar extends StatelessWidget {
     if (avatarUrl != null && avatarUrl!.isNotEmpty) {
       return CircleAvatar(
         radius: 15,
-        backgroundImage: NetworkImage(avatarUrl!),
+        backgroundImage: fotoDeRed(context, avatarUrl!, 30),
       );
     }
     return Container(
@@ -988,173 +997,6 @@ class _UserAvatar extends StatelessWidget {
                 size: 15,
                 color: AppColors.kBlue,
               ),
-      ),
-    );
-  }
-}
-
-// ── Escáner QR ────────────────────────────────────────────────────────────────
-class _QrScannerSheet extends StatefulWidget {
-  const _QrScannerSheet({required this.onRuta});
-
-  /// A dónde lleva el código dentro de la app.
-  final void Function(String ruta) onRuta;
-
-  @override
-  State<_QrScannerSheet> createState() => _QrScannerSheetState();
-}
-
-class _QrScannerSheetState extends State<_QrScannerSheet> {
-  late final MobileScannerController _ctrl;
-  bool _handled = false;
-  String? _errorMsg;
-
-  @override
-  void initState() {
-    super.initState();
-    _ctrl = MobileScannerController();
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  void _onDetect(BarcodeCapture capture) {
-    if (_handled) return;
-    final raw = capture.barcodes.firstOrNull?.rawValue ?? '';
-    final ruta = rutaDeQr(raw);
-    if (ruta != null) {
-      _handled = true;
-      widget.onRuta(ruta);
-    } else if (raw.isNotEmpty) {
-      _handled = true;
-      setState(() => _errorMsg = 'Este código no es de Zammpy');
-      Future.delayed(const Duration(seconds: 2), () {
-        if (mounted) {
-          setState(() {
-            _errorMsg = null;
-            _handled = false;
-          });
-        }
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final h = MediaQuery.of(context).size.height * 0.78;
-    return ClipRRect(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-      child: SizedBox(
-        height: h,
-        child: Stack(
-          children: [
-            MobileScanner(controller: _ctrl, onDetect: _onDetect),
-            Center(
-              child: Container(
-                width: 220,
-                height: 220,
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: _errorMsg != null
-                        ? const Color(0xFFEF4444)
-                        : AppColors.kBlue,
-                    width: 3,
-                  ),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-            ),
-            if (_errorMsg != null)
-              Center(
-                child: Container(
-                  margin: const EdgeInsets.only(top: 240),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEF4444),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.warning_amber_rounded,
-                        color: Colors.white,
-                        size: 16,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        _errorMsg!,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: Container(
-                color: Colors.black54,
-                padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.qr_code_scanner_outlined,
-                      color: Colors.white,
-                      size: 18,
-                    ),
-                    const SizedBox(width: 8),
-                    const Expanded(
-                      child: Text(
-                        'Escanear código de Zammpy',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(
-                        Icons.close,
-                        color: Colors.white,
-                        size: 22,
-                      ),
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: 32,
-              left: 0,
-              right: 0,
-              child: Container(
-                color: Colors.black45,
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Text(
-                  _errorMsg == null
-                      ? 'Apunta al código QR de un menú Zammpy'
-                      : 'Intenta con otro código QR',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white70, fontSize: 12),
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

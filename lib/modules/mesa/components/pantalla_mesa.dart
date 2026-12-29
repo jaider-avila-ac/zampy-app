@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../components/ui/imagen_red.dart';
 import '../../../shared/app_colors.dart';
 
 /// El marco de lo que se ve al abrir un código antes de llegar al menú: el negocio, la mesa, un mensaje y lo que se
@@ -73,7 +74,7 @@ class _Negocio extends StatelessWidget {
         if (logoUrl != null) ...[
           ClipRRect(
             borderRadius: BorderRadius.circular(16),
-            child: Image.network(logoUrl!, width: 80, height: 80, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+            child: ImagenRed(logoUrl!, ancho: 80, width: 80, height: 80),
           ),
           const SizedBox(height: 12),
         ],

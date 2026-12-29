@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../../../components/ui/imagen_red.dart';
 import '../../../../../services/image_upload_service.dart';
 import '../../../../../services/live_editor_service.dart';
 import '../../../../../shared/app_colors.dart';
@@ -63,9 +64,9 @@ class _FormImagenState extends State<FormImagen> with GuardarSeccion {
   Widget build(BuildContext context) {
     final cuadrado = _imagen.recortarCuadrado;
     final vista = _nueva != null
-        ? Image.file(_nueva!, fit: BoxFit.cover)
+        ? Image.file(_nueva!, cacheWidth: 960, fit: BoxFit.cover)
         : (widget.valor?.isNotEmpty ?? false)
-            ? Image.network(widget.valor!, fit: BoxFit.cover, errorBuilder: (_, _, _) => const _SinImagen())
+            ? ImagenRed(widget.valor!, ancho: 400, respaldo: const _SinImagen())
             : const _SinImagen();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

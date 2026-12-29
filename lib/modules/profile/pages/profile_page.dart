@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../components/ui/imagen_red.dart';
 import '../../../context/auth_context.dart';
 import '../../../shared/app_colors.dart';
 import '../../../shared/app_header.dart';
@@ -148,9 +149,8 @@ class _AvatarSection extends StatelessWidget {
               child: ClipOval(
                 child: avatarSrc != null
                     ? (isLocal
-                        ? Image.file(File(avatarSrc), fit: BoxFit.cover)
-                        : Image.network(avatarSrc, fit: BoxFit.cover,
-                            errorBuilder: (ctx, err, stack) => _InitialCircle(
+                        ? Image.file(File(avatarSrc), cacheWidth: 320, fit: BoxFit.cover)
+                        : ImagenRed(avatarSrc, ancho: 80, respaldo: _InitialCircle(
                               initial: ctrl.initial)))
                     : _InitialCircle(initial: ctrl.initial),
               ),

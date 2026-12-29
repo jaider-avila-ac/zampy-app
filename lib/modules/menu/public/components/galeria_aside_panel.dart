@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart' hide MenuTheme;
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 
+import '../../../../components/ui/imagen_red.dart';
 import '../models/public_menu_model.dart';
 
 class GaleriaAsidePanel {
@@ -103,13 +104,7 @@ class _GaleriaPanel extends StatelessWidget {
                                 onTap: () => _showZoom(context, fotos[index]),
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(12),
-                                  child: Image.network(
-                                    fotos[index],
-                                    width: double.infinity,
-                                    fit: BoxFit.fitWidth,
-                                    loadingBuilder: (context, child, progress) {
-                                      if (progress == null) return child;
-                                      return Container(
+                                  child: ImagenRed(fotos[index], ancho: 200, width: double.infinity, fit: BoxFit.fitWidth, cargando: Container(
                                         height: 160,
                                         color: theme.surfaceAlt,
                                         child: const Center(
@@ -121,18 +116,14 @@ class _GaleriaPanel extends StatelessWidget {
                                             ),
                                           ),
                                         ),
-                                      );
-                                    },
-                                    errorBuilder: (context, error, stack) =>
-                                        Container(
+                                      ), respaldo: Container(
                                           height: 160,
                                           color: theme.surfaceAlt,
                                           child: Icon(
                                             Icons.broken_image_outlined,
                                             color: theme.textMuted,
                                           ),
-                                        ),
-                                  ),
+                                        )),
                                 ),
                               );
                             },
@@ -161,7 +152,7 @@ class _GaleriaPanel extends StatelessWidget {
               child: InteractiveViewer(
                 minScale: 0.8,
                 maxScale: 4,
-                child: Center(child: Image.network(url, fit: BoxFit.contain)),
+                child: Center(child: ImagenRed(url, ancho: MediaQuery.sizeOf(context).longestSide, fit: BoxFit.contain)),
               ),
             ),
             Positioned(

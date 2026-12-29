@@ -9,6 +9,7 @@ import 'context/notificacion_context.dart';
 import 'modules/explore/hooks/use_explore.dart';
 import 'services/device_info_service.dart';
 import 'services/google_play_service.dart';
+import 'services/imagenes_guardadas.dart';
 import 'services/notificaciones_locales.dart';
 import 'services/sonido_avisos.dart';
 import 'shared/responsive.dart';
@@ -23,6 +24,7 @@ void main() async {
       DeviceOrientation.portraitDown,
     ]);
   }
+  ImagenesGuardadas.iniciar();
   // Identidad del dispositivo para "Sesiones activas" (antes de cualquier login/refresh)
   await DeviceInfoService.init();
   // Notificaciones del sistema (lee la preferencia e inicializa el canal)

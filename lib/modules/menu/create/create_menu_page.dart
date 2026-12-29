@@ -679,7 +679,7 @@ class _ImagePicker extends StatelessWidget {
     final preview = ClipRRect(
       borderRadius: BorderRadius.circular(isLogo ? 14 : 10),
       child: hasImage
-          ? Image.file(file!, fit: BoxFit.cover)
+          ? Image.file(file!, cacheWidth: 960, fit: BoxFit.cover)
           : Container(
               color: const Color(0xFFF8FAFC),
               child: const Center(

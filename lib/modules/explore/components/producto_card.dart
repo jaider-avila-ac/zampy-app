@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../components/ui/imagen_red.dart';
 import '../../../shared/app_colors.dart';
 import '../models/explore_models.dart';
 import 'acciones_tarjeta.dart';
@@ -48,20 +49,7 @@ class ProductoCard extends StatelessWidget {
                     child:
                         producto.imagenUrl != null &&
                             producto.imagenUrl!.isNotEmpty
-                        ? Image.network(
-                            producto.imagenUrl!,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stack) {
-                              final cb = onImageError;
-                              if (cb != null) {
-                                WidgetsBinding.instance
-                                    .addPostFrameCallback((_) => cb());
-                              }
-                              return _sinImagen();
-                            },
-                            loadingBuilder: (context, child, progress) {
-                              if (progress == null) return child;
-                              return Container(
+                        ? ImagenRed(producto.imagenUrl!, ancho: 220, cargando: Container(
                                 color: const Color(0xFFF1F5F9),
                                 child: const Center(
                                   child: SizedBox(
@@ -72,9 +60,7 @@ class ProductoCard extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                              );
-                            },
-                          )
+                              ), onError: onImageError, respaldo: _sinImagen())
                         : _sinImagen(),
                   ),
                 ),

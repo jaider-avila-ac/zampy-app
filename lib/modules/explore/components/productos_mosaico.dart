@@ -7,7 +7,7 @@ import 'producto_card.dart';
 import 'skeleton_product_card.dart';
 
 // Equivalente a src/modules/explore/components/ProductosMosaico.jsx en React.
-// La paginación la controla ExploreController.
+// La paginación la controla ExploreController. Es un sliver: solo existen las tarjetas que se ven.
 class ProductosMosaico extends StatefulWidget {
   const ProductosMosaico({
     super.key,
@@ -70,21 +70,19 @@ class _ProductosMosaicoState extends State<ProductosMosaico> {
 
     if (widget.loading && widget.items.isEmpty) {
       const heights = [190.0, 250.0, 160.0, 220.0, 270.0, 180.0, 230.0, 200.0];
-      return MasonryGridView.count(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
+      return SliverMasonryGrid.count(
         crossAxisCount: columns,
         crossAxisSpacing: 12,
         mainAxisSpacing: 14,
-        itemCount: heights.length,
+        childCount: heights.length,
         itemBuilder: (_, index) => SkeletonProductCard(height: heights[index]),
       );
     }
 
     if (widget.items.isEmpty && widget.error == null) {
-      return Padding(
+      return SliverPadding(
         padding: const EdgeInsets.symmetric(vertical: 56),
-        child: Center(
+        sliver: SliverToBoxAdapter(child: Center(
           child: Text(
             widget.q.isNotEmpty
                 ? 'No hay platos que coincidan con "${widget.q}".'
@@ -92,14 +90,13 @@ class _ProductosMosaicoState extends State<ProductosMosaico> {
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 13, color: AppColors.kTextMuted),
           ),
-        ),
+        )),
       );
     }
 
-    return Column(
-      children: [
-        if (widget.error != null && widget.items.isEmpty)
-          Container(
+    if (widget.error != null && widget.items.isEmpty) {
+      return SliverToBoxAdapter(
+        child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: const Color(0xFFFEF2F2),
@@ -120,40 +117,32 @@ class _ProductosMosaicoState extends State<ProductosMosaico> {
                   TextButton(onPressed: widget.onRetry, child: const Text('Reintentar')),
               ],
             ),
-          )
-        else
-          Builder(
-            builder: (_) {
-              // al cargar más, se agregan tarjetas-esqueleto al final del mismo tablero
-              final cargandoMas = widget.loading && widget.items.isNotEmpty;
-              const hs = [190.0, 250.0, 160.0, 220.0, 270.0, 180.0, 230.0, 200.0];
-              final skeletons = cargandoMas ? columns * 2 : 0;
-              return MasonryGridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: columns,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 14,
-                itemCount: visibles.length + skeletons,
-                itemBuilder: (context, index) {
-                  if (index >= visibles.length) {
-                    return SkeletonProductCard(height: hs[index % hs.length]);
-                  }
-                  final producto = visibles[index];
-                  return ProductoCard(
-                    producto: producto,
-                    liked: widget.likedIds.contains(producto.codigo),
-                    conSesion: widget.conSesion,
-                    onTap: () => widget.onTap(producto),
-                    onToggleLike: () => widget.onToggleLike(producto),
-                    onRequireLogin: widget.onRequireLogin,
-                    onImageError: () => _marcarFallo(producto.codigo),
-                  );
-                },
-              );
-            },
           ),
-      ],
+      );
+    }
+
+    // al cargar más, se agregan tarjetas-esqueleto al final del mismo tablero
+    const hs = [190.0, 250.0, 160.0, 220.0, 270.0, 180.0, 230.0, 200.0];
+    final skeletons = widget.loading ? columns * 2 : 0;
+    return SliverMasonryGrid.count(
+      crossAxisCount: columns,
+      crossAxisSpacing: 12,
+      mainAxisSpacing: 14,
+      childCount: visibles.length + skeletons,
+      itemBuilder: (context, index) {
+        if (index >= visibles.length) return SkeletonProductCard(height: hs[index % hs.length]);
+        final producto = visibles[index];
+        return ProductoCard(
+          key: ValueKey(producto.codigo),
+          producto: producto,
+          liked: widget.likedIds.contains(producto.codigo),
+          conSesion: widget.conSesion,
+          onTap: () => widget.onTap(producto),
+          onToggleLike: () => widget.onToggleLike(producto),
+          onRequireLogin: widget.onRequireLogin,
+          onImageError: () => _marcarFallo(producto.codigo),
+        );
+      },
     );
   }
 }

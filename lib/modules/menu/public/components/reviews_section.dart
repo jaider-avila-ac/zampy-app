@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' hide MenuTheme;
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../components/ui/imagen_red.dart';
 import '../../../../context/auth_context.dart';
 import '../../../../context/likes_context.dart';
 import '../../../../services/auth_redirect.dart';
@@ -899,13 +900,7 @@ class _Avatar extends StatelessWidget {
   Widget build(BuildContext context) {
     if (avatar != null && avatar!.isNotEmpty) {
       return ClipOval(
-        child: Image.network(
-          avatar!,
-          width: 36,
-          height: 36,
-          fit: BoxFit.cover,
-          errorBuilder: (ctx, e, st) => _initials(),
-        ),
+        child: ImagenRed(avatar!, ancho: 36, width: 36, height: 36, respaldo: _initials()),
       );
     }
     return _initials();

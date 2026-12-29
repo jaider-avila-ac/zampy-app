@@ -5,6 +5,7 @@ import 'package:flutter/material.dart' hide MenuTheme, Banner, CarouselView;
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import 'ui/imagen_red.dart';
 import '../context/cart_context.dart';
 import '../modules/club/components/franja_puntos.dart';
 import '../modules/club/hooks/use_club.dart';
@@ -526,28 +527,7 @@ class _MenuPageState extends State<MenuPage> {
       ];
     }
 
-    if (_isSearching) {
-      return [
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          sliver: SliverGrid(
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: _listColumns,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 0,
-              mainAxisExtent: 140,
-            ),
-            delegate: SliverChildBuilderDelegate(
-              (ctx, i) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: _fila(products[i], theme),
-              ),
-              childCount: products.length,
-            ),
-          ),
-        ),
-      ];
-    }
+    if (_isSearching) return [_lista(products, theme)];
 
     // ── Carrusel (cualquier modo: todos o categoría individual) ───────
     if (_activeView == _View.carousel) {
@@ -568,63 +548,13 @@ class _MenuPageState extends State<MenuPage> {
 
     // ── Modo "Todos" + grid/list: agrupado por categoría ─────────────
     if (_isAllMode) {
-      final groups = _groupedProducts;
       return [
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              children: groups
-                  .map((g) => _buildGroup(g.cat, g.items, theme))
-                  .toList(),
-            ),
-          ),
-        ),
+        for (final g in _groupedProducts) ..._buildGroup(g.cat, g.items, theme),
       ];
     }
 
-    // ── Categoría individual grid ─────────────────────────────────────
-    if (_activeView == _View.grid) {
-      return [
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          sliver: SliverGrid(
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: _gridColumns,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              mainAxisExtent: 280,
-            ),
-            delegate: SliverChildBuilderDelegate(
-              (ctx, i) => _tarjeta(products[i], theme),
-              childCount: products.length,
-            ),
-          ),
-        ),
-      ];
-    }
-
-    // ── Categoría individual lista ────────────────────────────────────
-    return [
-      SliverPadding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        sliver: SliverGrid(
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: _listColumns,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 0,
-            mainAxisExtent: 140,
-          ),
-          delegate: SliverChildBuilderDelegate(
-            (ctx, i) => Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: _fila(products[i], theme),
-            ),
-            childCount: products.length,
-          ),
-        ),
-      ),
-    ];
+    // ── Una sola categoría ────────────────────────────────────────────
+    return [_activeView == _View.grid ? _rejilla(products, theme) : _lista(products, theme)];
   }
 
   // Grupo de categoría para modo "Todos"
@@ -639,7 +569,8 @@ class _MenuPageState extends State<MenuPage> {
         child: ProductListItem(product: p, theme: theme, logoUrl: widget.menuData.info.logoUrl, onTap: () => _openProduct(p)),
       );
 
-  Widget _buildGroup(
+  /// El título de la categoría y sus productos, que se crean solo al acercarse a ellos.
+  List<Widget> _buildGroup(
     MenuCategory cat,
     List<MenuProduct> items,
     MenuTheme theme,
@@ -649,13 +580,11 @@ class _MenuPageState extends State<MenuPage> {
         ? _View.list
         : _activeView;
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 28),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Sub-header de categoría
-          Row(
+    return [
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+        sliver: SliverToBoxAdapter(
+          child: Row(
             children: [
               Text(
                 cat.isVisible ? cat.name : '${cat.name} (oculta)',
@@ -699,43 +628,42 @@ class _MenuPageState extends State<MenuPage> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
-
-          // Grid o lista según la vista del grupo. Una categoría sin
-          // imágenes siempre usa lista, igual que React.
-          if (vistaGrupo == _View.grid)
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: _gridColumns,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                mainAxisExtent: 280,
-              ),
-              itemCount: items.length,
-              itemBuilder: (ctx, i) => _tarjeta(items[i], theme),
-            )
-          else
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: _listColumns,
-                crossAxisSpacing: 10,
-                mainAxisSpacing: 0,
-                mainAxisExtent: 140,
-              ),
-              itemCount: items.length,
-              itemBuilder: (ctx, i) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: _fila(items[i], theme),
-              ),
-            ),
-        ],
+        ),
       ),
-    );
+      // Una categoría sin imágenes siempre usa lista, igual que React.
+      vistaGrupo == _View.grid
+          ? _rejilla(items, theme, abajo: 28)
+          : _lista(items, theme, abajo: 28),
+    ];
   }
+
+  Widget _rejilla(List<MenuProduct> productos, MenuTheme theme, {double abajo = 0}) => SliverPadding(
+        padding: EdgeInsets.fromLTRB(16, 0, 16, abajo),
+        sliver: SliverGrid.builder(
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: _gridColumns,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            mainAxisExtent: 280,
+          ),
+          itemCount: productos.length,
+          itemBuilder: (_, i) => _tarjeta(productos[i], theme),
+        ),
+      );
+
+  Widget _lista(List<MenuProduct> productos, MenuTheme theme, {double abajo = 0}) => SliverPadding(
+        padding: EdgeInsets.fromLTRB(16, 0, 16, abajo),
+        sliver: SliverGrid.builder(
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: _listColumns,
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 0,
+            mainAxisExtent: 140,
+          ),
+          itemCount: productos.length,
+          itemBuilder: (_, i) => Padding(padding: const EdgeInsets.only(bottom: 8), child: _fila(productos[i], theme)),
+        ),
+      );
 }
 
 class _FeaturedRow extends StatelessWidget {
@@ -802,12 +730,7 @@ class _FeaturedRow extends StatelessWidget {
                           child:
                               product.imageUrl != null &&
                                   product.imageUrl!.isNotEmpty
-                              ? Image.network(
-                                  product.imageUrl!,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stack) =>
-                                      Container(color: theme.surfaceAlt),
-                                )
+                              ? ImagenRed(product.imageUrl!, ancho: 150, respaldo: Container(color: theme.surfaceAlt))
                               : Container(
                                   color: theme.surfaceAlt,
                                   child: Icon(
@@ -952,14 +875,7 @@ class _BusinessInfo extends StatelessWidget {
         ClipRRect(
           borderRadius: BorderRadius.circular(t.badgeRadius),
           child: info.logoUrl != null && info.logoUrl!.isNotEmpty
-              ? Image.network(
-                  info.logoUrl!,
-                  width: 36,
-                  height: 36,
-                  fit: BoxFit.cover,
-                  errorBuilder: (ctx, e, st) =>
-                      _InitialsAvatar(name: info.name, theme: t),
-                )
+              ? ImagenRed(info.logoUrl!, ancho: 36, width: 36, height: 36, respaldo: _InitialsAvatar(name: info.name, theme: t))
               : _InitialsAvatar(name: info.name, theme: t),
         ),
         const SizedBox(width: 10),

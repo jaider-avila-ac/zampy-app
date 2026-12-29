@@ -43,6 +43,7 @@ class ProductListItem extends StatelessWidget {
                 ),
                 child: ProductImage(
                   url: product.imageUrl,
+                  ancho: 76,
                   logoUrl: logoUrl,
                   alignment: product.imageAlignment,
                   width: 76,

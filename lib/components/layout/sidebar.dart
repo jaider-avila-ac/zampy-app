@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import '../ui/imagen_red.dart';
 import '../../context/auth_context.dart';
 import '../../context/notificacion_context.dart';
 import '../../shared/app_colors.dart';
@@ -228,7 +229,7 @@ class _ProfileTile extends StatelessWidget {
         GestureDetector(
           onTap: () { onClose(); context.go('/perfil'); },
           child: auth.avatarUrl != null && auth.avatarUrl!.isNotEmpty
-              ? CircleAvatar(radius: 18, backgroundImage: NetworkImage(auth.avatarUrl!))
+              ? CircleAvatar(radius: 18, backgroundImage: fotoDeRed(context, auth.avatarUrl!, 36))
               : Container(
                   width: 36, height: 36,
                   decoration: const BoxDecoration(

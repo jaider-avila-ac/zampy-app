@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' hide MenuTheme;
 import 'package:go_router/go_router.dart';
 
+import '../../../components/ui/imagen_red.dart';
 import '../../menu/public/components/hoja_menu.dart';
 import '../../menu/public/models/public_menu_model.dart';
 import '../../orders/utils/formato.dart';
@@ -43,8 +44,7 @@ class PedidoConPuntos extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 12),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(16),
-                      child: Image.network(cuenta.logoUrl!,
-                          width: 64, height: 64, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+                      child: ImagenRed(cuenta.logoUrl!, ancho: 64, width: 64, height: 64),
                     ),
                   ),
                 ),

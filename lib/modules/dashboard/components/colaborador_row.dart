@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../components/ui/imagen_red.dart';
 import '../../../shared/app_colors.dart';
 import '../models/dashboard_models.dart';
 
@@ -39,11 +40,7 @@ class ColaboradorRow extends StatelessWidget {
                 ),
                 clipBehavior: Clip.hardEdge,
                 child: menu.logoUrl != null && menu.logoUrl!.isNotEmpty
-                    ? Image.network(
-                        menu.logoUrl!,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const _LogoFallback(),
-                      )
+                    ? ImagenRed(menu.logoUrl!, ancho: 48, respaldo: const _LogoFallback())
                     : const _LogoFallback(),
               ),
               const SizedBox(width: 12),

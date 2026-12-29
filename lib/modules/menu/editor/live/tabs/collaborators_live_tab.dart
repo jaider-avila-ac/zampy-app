@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../../../components/ui/imagen_red.dart';
 import '../../../../../shared/responsive.dart';
 
 import '../../../../../services/colaboracion_service.dart';
@@ -684,11 +685,7 @@ class _ColaboradorRow extends StatelessWidget {
               width: 36,
               height: 36,
               child: c.avatar != null && c.avatar!.isNotEmpty
-                  ? Image.network(
-                      c.avatar!,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => _Inicial(inicial),
-                    )
+                  ? ImagenRed(c.avatar!, ancho: 36, respaldo: _Inicial(inicial))
                   : _Inicial(inicial),
             ),
           ),

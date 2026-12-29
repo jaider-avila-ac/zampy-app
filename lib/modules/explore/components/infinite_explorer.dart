@@ -6,7 +6,7 @@ import 'menu_card.dart';
 import 'skeleton_menu_card.dart';
 
 // Equivalente a src/modules/explore/components/InfiniteExplorer.jsx en React.
-// La carga de páginas la controla ExploreController; este widget solo pinta el estado.
+// La carga de páginas la controla ExploreController; este sliver solo pinta el estado y crea las tarjetas que se ven.
 
 class InfiniteExplorer extends StatelessWidget {
   const InfiniteExplorer({
@@ -37,21 +37,19 @@ class InfiniteExplorer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty && !loading && error == null) {
-      return const _EmptyExplore(
-        title: 'Aún no hay menús publicados',
-        subtitle: 'Sé el primero en publicar el tuyo.',
+      return const SliverToBoxAdapter(
+        child: _EmptyExplore(title: 'Aún no hay menús publicados', subtitle: 'Sé el primero en publicar el tuyo.'),
       );
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+    return SliverMainAxisGroup(
+      slivers: [
         if (error != null && items.isEmpty)
-          _ErrorState(message: error!, onRetry: onRetry)
+          SliverToBoxAdapter(
+            child: _ErrorState(message: error!, onRetry: onRetry),
+          )
         else
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
+          SliverGrid.builder(
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: MediaQuery.sizeOf(context).width >= 1000
                   ? 3
@@ -76,28 +74,23 @@ class InfiniteExplorer extends StatelessWidget {
             },
           ),
         if (loading)
-          const Padding(
+          const SliverPadding(
             padding: EdgeInsets.only(top: 10),
-            child: SkeletonMenuCard(),
+            sliver: SliverToBoxAdapter(child: SkeletonMenuCard()),
           ),
         if (!loading && hasMore && items.isNotEmpty)
-          const Padding(
+          const SliverPadding(
             padding: EdgeInsets.symmetric(vertical: 14),
-            child: Center(
-              child: SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
+            sliver: SliverToBoxAdapter(
+              child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))),
             ),
           ),
         if (!hasMore && items.isNotEmpty)
-          const Padding(
+          const SliverPadding(
             padding: EdgeInsets.symmetric(vertical: 20),
-            child: Center(
-              child: Text(
-                'Ya viste todo el explorador',
-                style: TextStyle(fontSize: 12, color: AppColors.kTextMuted),
+            sliver: SliverToBoxAdapter(
+              child: Center(
+                child: Text('Ya viste todo el explorador', style: TextStyle(fontSize: 12, color: AppColors.kTextMuted)),
               ),
             ),
           ),
@@ -121,17 +114,10 @@ class _EmptyExplore extends StatelessWidget {
           children: [
             Text(
               title,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: AppColors.kTextPrimary,
-              ),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.kTextPrimary),
             ),
             const SizedBox(height: 4),
-            Text(
-              subtitle,
-              style: const TextStyle(fontSize: 13, color: AppColors.kTextMuted),
-            ),
+            Text(subtitle, style: const TextStyle(fontSize: 13, color: AppColors.kTextMuted)),
           ],
         ),
       ),
@@ -159,13 +145,9 @@ class _ErrorState extends StatelessWidget {
           const Icon(Icons.error_outline, size: 18, color: Color(0xFFB91C1C)),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
-              message,
-              style: const TextStyle(fontSize: 12, color: Color(0xFF991B1B)),
-            ),
+            child: Text(message, style: const TextStyle(fontSize: 12, color: Color(0xFF991B1B))),
           ),
-          if (onRetry != null)
-            TextButton(onPressed: onRetry, child: const Text('Reintentar')),
+          if (onRetry != null) TextButton(onPressed: onRetry, child: const Text('Reintentar')),
         ],
       ),
     );

@@ -60,6 +60,7 @@ class ProductCard extends StatelessWidget {
                 children: [
                   ProductImage(
                     url: product.imageUrl,
+                    ancho: 220,
                     logoUrl: logoUrl,
                     alignment: product.imageAlignment,
                     fit: BoxFit.cover,

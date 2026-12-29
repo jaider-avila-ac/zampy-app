@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../components/layout/sidebar.dart';
 import '../../../context/notificacion_context.dart';
 import '../../../services/suscripcion_service.dart';
 import '../../../shared/app_colors.dart';
 import '../components/auto_charge_section.dart';
+import '../components/comprobante_pago.dart';
 import '../utils/sus_format.dart';
 import '../../../shared/responsive.dart';
 
@@ -712,36 +712,7 @@ class _PagoTile extends StatelessWidget {
               decoration: const BoxDecoration(
                 border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.network(
-                      comprobante,
-                      fit: BoxFit.fitWidth,
-                      errorBuilder: (_, _, _) => const Text(
-                        'No se pudo cargar el comprobante.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppColors.kTextMuted,
-                        ),
-                      ),
-                    ),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => launchUrl(
-                      Uri.parse(comprobante),
-                      mode: LaunchMode.externalApplication,
-                    ),
-                    icon: const Icon(Icons.download_outlined, size: 14),
-                    label: const Text(
-                      'Descargar imagen',
-                      style: TextStyle(fontSize: 12),
-                    ),
-                  ),
-                ],
-              ),
+              child: ComprobantePago(comprobante),
             ),
         ],
       ),

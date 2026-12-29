@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide MenuTheme;
+import '../../../../components/ui/imagen_red.dart';
 import '../models/public_menu_model.dart';
 
 // Equivalente a src/modules/menu/public/components/CarouselView.jsx en React
@@ -180,11 +181,11 @@ class _MainCard extends StatelessWidget {
               heightFactor: 0.4,
               child: Opacity(
                 opacity: 0.3,
-                child: Image.network(
+                child: ImagenRed(
                   logo,
+                  ancho: 160,
                   fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) =>
-                      Icon(Icons.fastfood_outlined, size: 64, color: t.border),
+                  respaldo: Icon(Icons.fastfood_outlined, size: 64, color: t.border),
                 ),
               ),
             )
@@ -209,11 +210,7 @@ class _MainCard extends StatelessWidget {
             children: [
               // Imagen (sin foto del producto → logo del menú como respaldo)
               if (img != null && img.isNotEmpty)
-                Image.network(
-                  img,
-                  fit: BoxFit.cover,
-                  errorBuilder: (ctx, e, st) => _logoFallback(t),
-                )
+                ImagenRed(img, ancho: 420, respaldo: _logoFallback(t))
               else
                 _logoFallback(t),
 
@@ -399,12 +396,7 @@ class _PeekCard extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 if (img != null && img.isNotEmpty)
-                  Image.network(
-                    img,
-                    fit: BoxFit.cover,
-                    errorBuilder: (ctx, e, st) =>
-                        Container(color: theme.surfaceAlt),
-                  )
+                  ImagenRed(img, ancho: 420, respaldo: Container(color: theme.surfaceAlt))
                 else
                   Container(color: theme.surfaceAlt),
                 Container(

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../../components/ui/imagen_red.dart';
 import '../../../../services/geography_service.dart';
 import '../../../../services/image_upload_service.dart';
 import '../../../../services/live_editor_service.dart';
@@ -562,7 +563,7 @@ class _InfoMenuFormState extends State<InfoMenuForm> {
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(10),
-                      child: Image.network(_galeria[i], fit: BoxFit.cover),
+                      child: ImagenRed(_galeria[i], ancho: 120),
                     ),
                     Positioned(
                       right: 2,
@@ -784,7 +785,7 @@ class _ImageSlot extends StatelessWidget {
                   Icons.add_photo_alternate_outlined,
                   color: AppColors.kTextMuted,
                 )
-              : Image.network(url!, fit: BoxFit.cover),
+              : ImagenRed(url!, ancho: 120),
         ),
       ),
       const SizedBox(width: 10),

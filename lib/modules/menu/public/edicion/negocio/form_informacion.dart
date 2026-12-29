@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../../../components/ui/imagen_red.dart';
 import '../../../../../shared/location_cascade_input.dart';
 import '../../../../../shared/telefono_input.dart';
 import '../../models/public_menu_model.dart';
@@ -154,9 +155,8 @@ class _Galeria extends StatelessWidget {
                           width: 84,
                           height: 84,
                           child: fotos[i].archivo != null
-                              ? Image.file(fotos[i].archivo!, fit: BoxFit.cover)
-                              : Image.network(fotos[i].url!, fit: BoxFit.cover,
-                                  errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFFF1F5F9))),
+                              ? Image.file(fotos[i].archivo!, cacheWidth: 320, fit: BoxFit.cover)
+                              : ImagenRed(fotos[i].url!, ancho: 84, respaldo: const ColoredBox(color: Color(0xFFF1F5F9))),
                         ),
                       ),
                       Positioned(

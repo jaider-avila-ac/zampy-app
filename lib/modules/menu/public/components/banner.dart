@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide MenuTheme;
 
+import '../../../../components/ui/imagen_red.dart';
 import '../edicion/editable.dart';
 import '../models/public_menu_model.dart';
 import '../utils/contact_links.dart';
@@ -224,12 +225,7 @@ class _BannerImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (bannerUrl != null && bannerUrl!.isNotEmpty) {
-      return Image.network(
-        bannerUrl!,
-        fit: BoxFit.cover,
-        width: double.infinity,
-        errorBuilder: (ctx, err, st) => _fallback(),
-      );
+      return ImagenRed(bannerUrl!, ancho: MediaQuery.sizeOf(context).width, width: double.infinity, respaldo: _fallback());
     }
     return _fallback();
   }
@@ -258,11 +254,7 @@ class _Logo extends StatelessWidget {
     ),
     child: ClipOval(
       child: logoUrl != null && logoUrl!.isNotEmpty
-          ? Image.network(
-              logoUrl!,
-              fit: BoxFit.cover,
-              errorBuilder: (ctx, err, st) => _initialsLogo(),
-            )
+          ? ImagenRed(logoUrl!, ancho: 132, respaldo: _initialsLogo())
           : _initialsLogo(),
     ),
   );

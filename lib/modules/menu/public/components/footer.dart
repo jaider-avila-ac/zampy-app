@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide MenuTheme;
 
+import '../../../../components/ui/imagen_red.dart';
 import '../models/public_menu_model.dart';
 import '../utils/contact_links.dart';
 import 'social_icons.dart';
@@ -259,13 +260,7 @@ class _Avatar extends StatelessWidget {
   Widget build(BuildContext context) {
     if (info.logoUrl != null && info.logoUrl!.isNotEmpty) {
       return ClipOval(
-        child: Image.network(
-          info.logoUrl!,
-          width: 56,
-          height: 56,
-          fit: BoxFit.cover,
-          errorBuilder: (ctx, e, st) => _initial(),
-        ),
+        child: ImagenRed(info.logoUrl!, ancho: 56, width: 56, height: 56, respaldo: _initial()),
       );
     }
     return _initial();

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../../components/ui/imagen_red.dart';
 import '../../../../../shared/responsive.dart';
 
 import '../../../../../components/layout/sidebar.dart';
@@ -421,7 +422,7 @@ class _FilaProducto extends StatelessWidget {
                 width: 36,
                 height: 36,
                 child: imageUrl != null && imageUrl!.isNotEmpty
-                    ? Image.network(imageUrl!, fit: BoxFit.cover, errorBuilder: (_, _, _) => const _Thumb())
+                    ? ImagenRed(imageUrl!, ancho: 36, respaldo: const _Thumb())
                     : const _Thumb(),
               ),
             ),
