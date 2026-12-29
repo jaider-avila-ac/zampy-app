@@ -100,7 +100,7 @@ class CampoPesos extends StatelessWidget {
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
         onChanged: onChanged,
-        decoration: decoracionCampo(prefijo: '\$ ').copyWith(helperText: ayuda),
+        decoration: decoracionCampo(prefijo: '\$ ').copyWith(helperText: ayuda, helperMaxLines: 3),
         validator: validator,
       );
 }

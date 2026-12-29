@@ -24,6 +24,7 @@ class PedidoService {
     String? direccionEntrega,
     String? direccionReferencia,
     String? telefono,
+    String? premio,
   }) async =>
       _map(await ApiClient.instance.post('/api/v1/pedidos', body: {
         'menuCodigo': menuCodigo,
@@ -32,6 +33,7 @@ class PedidoService {
         'direccionReferencia': direccionReferencia,
         'telefono': telefono,
         'items': items,
+        'premio': ?premio,
       }));
 
   /// POST /api/v1/pedidos/whatsapp → { ok, waUrl } (solo arma el mensaje, no guarda el pedido)

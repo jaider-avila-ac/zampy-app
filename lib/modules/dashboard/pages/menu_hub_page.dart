@@ -364,6 +364,13 @@ class _MenuHubPageState extends State<MenuHubPage> {
       );
       actions.add(
         _HubAction(
+          icon: Icons.card_giftcard,
+          label: 'Clientes frecuentes',
+          onTap: () => context.push('/menus/${menu.codigo}/clientes-frecuentes'),
+        ),
+      );
+      actions.add(
+        _HubAction(
           icon: Icons.upload_outlined,
           label: 'Plan y visibilidad',
           onTap: () => context.push('/menus/${menu.codigo}/edit?tab=publish'),

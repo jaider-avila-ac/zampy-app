@@ -5,7 +5,7 @@ import '../../../../shared/app_colors.dart';
 import '../atencion/seccion_atencion.dart';
 
 // Barra de pestañas del editor del menú, como el MenuEditorLayout de React: las secciones se ven juntas
-// (Grupos de opciones · Plan y visibilidad · Colaboradores · Cocina, mesas y pedidos) pero cada una tiene su propio
+// (Grupos de opciones · Plan y visibilidad · Colaboradores · Cocina, mesas y pedidos · Clientes frecuentes) pero cada una tiene su propio
 // link; al tocar una se navega a su ruta. Se usa en el editor en vivo y en Cocina, mesas y pedidos.
 class EditorTabsBar extends StatelessWidget {
   const EditorTabsBar({
@@ -19,7 +19,7 @@ class EditorTabsBar extends StatelessWidget {
 
   final String codigo;
 
-  /// 'groups' | 'publish' | 'collaborators' | 'atencion'
+  /// 'groups' | 'publish' | 'collaborators' | 'atencion' | 'clientes'
   final String active;
   final bool esPropio;
   final bool atiendeMesas; // el plan trae mesas
@@ -33,6 +33,7 @@ class EditorTabsBar extends StatelessWidget {
     ('publish', 'Plan y visibilidad', '/edit?tab=publish'),
     ('collaborators', 'Colaboradores', '/edit?tab=collaborators'),
     ('atencion', nombreAtencion(atiendeMesas: atiendeMesas), '/cocina-y-mesas/cocina'),
+    ('clientes', 'Clientes frecuentes', '/clientes-frecuentes'),
   ];
 
   @override
@@ -41,6 +42,7 @@ class EditorTabsBar extends StatelessWidget {
     return Material(
       color: Colors.white,
       child: Container(
+        width: double.infinity,
         decoration: const BoxDecoration(
           border: Border(bottom: BorderSide(color: AppColors.kCardBorder)),
         ),
@@ -72,7 +74,7 @@ class EditorTabsBar extends StatelessWidget {
   }
 }
 
-class _TabItem extends StatelessWidget {
+class _TabItem extends StatefulWidget {
   const _TabItem({required this.label, required this.selected, this.onTap});
 
   final String label;
@@ -80,9 +82,35 @@ class _TabItem extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
+  State<_TabItem> createState() => _TabItemState();
+}
+
+class _TabItemState extends State<_TabItem> {
+  @override
+  void initState() {
+    super.initState();
+    _mostrarActiva();
+  }
+
+  @override
+  void didUpdateWidget(_TabItem anterior) {
+    super.didUpdateWidget(anterior);
+    if (!anterior.selected) _mostrarActiva();
+  }
+
+  /// En el celular no caben todas: la activa siempre queda a la vista.
+  void _mostrarActiva() {
+    if (!widget.selected) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Scrollable.ensureVisible(context, alignment: 0.5);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final selected = widget.selected;
     return InkWell(
-      onTap: onTap,
+      onTap: widget.onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         decoration: BoxDecoration(
@@ -94,7 +122,7 @@ class _TabItem extends StatelessWidget {
           ),
         ),
         child: Text(
-          label,
+          widget.label,
           style: TextStyle(
             fontSize: 13,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,

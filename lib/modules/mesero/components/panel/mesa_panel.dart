@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../../context/notificacion_context.dart';
 import '../../../../shared/avisos.dart';
 import '../../../../shared/confirmar_dialog.dart';
+import '../../../club/components/qr_puntos_sheet.dart';
 import '../../../menu/public/models/public_menu_model.dart';
 import '../../../orders/components/comun/estados_lista.dart';
 import '../../../orders/components/comun/hoja_formulario.dart';
@@ -97,7 +98,14 @@ class _MesaPanelState extends State<MesaPanel> {
     if (await confirmar(context, c, cancelar: 'No, volver')) _avisar(await _acciones.cancelar(cuenta.codigo));
   }
 
-  Future<void> _cerrar(CuentaMesa cuenta) async => _avisar(await _acciones.cerrar(cuenta.codigo));
+  /// Al despedirse, el cliente que no pidió desde su celular todavía puede llevarse sus puntos.
+  Future<void> _cerrar(CuentaMesa cuenta) async {
+    final r = await _acciones.cerrar(cuenta.codigo);
+    _avisar(r);
+    if (r.ok && cuenta.qrDePuntos && mounted) {
+      await abrirHoja<void>(context, QrPuntosSheet(menu: widget.menu, cuenta: cuenta.codigo));
+    }
+  }
 
   void _pagar(CuentaMesa cuenta) => mostrarHoja(
       context, PagoCuentaSheet(cuenta: cuenta, onGuardar: (pago) => _acciones.registrarPago(cuenta.codigo, pago)));
@@ -156,6 +164,7 @@ class _MesaPanelState extends State<MesaPanel> {
               Expanded(child: _pedidos(activa)),
               if (!_cuentas.cargando && _cuentas.error == null)
                 PieCuenta(
+                  menu: widget.menu,
                   cuenta: activa,
                   cerrando: _acciones.cerrando,
                   onDelMenu: _tomarOrden,

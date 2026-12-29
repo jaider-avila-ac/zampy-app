@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../components/menu_page.dart';
+import '../../club/hooks/use_club.dart';
 import '../../menu/public/components/franja_menu.dart';
 import '../../menu/public/components/hoja_menu.dart';
 import '../../menu/public/components/hoja_orden.dart';
 import '../../menu/public/hooks/orden.dart';
 import '../../menu/public/hooks/use_public_menu.dart';
+import '../../menu/public/models/public_menu_model.dart';
 import '../../orders/components/comun/hoja_formulario.dart';
 import '../hooks/use_cuenta_mesa.dart';
 import '../models/mesa_cliente.dart';
@@ -46,7 +48,7 @@ class _MesaDentroState extends State<MesaDentro> {
     widget.onFuera();
   }
 
-  Future<void> _verPedido() async {
+  Future<void> _verPedido(UseClub club) async {
     final verCuenta = await abrirHojaMenu<bool>(
       context,
       HojaOrden(
@@ -58,6 +60,8 @@ class _MesaDentroState extends State<MesaDentro> {
         textoEnviar: 'Enviar a la cocina',
         exito: (titulo: '¡Pedido enviado!', texto: 'La cocina ya lo recibió.', otra: 'Ver la cuenta'),
         onEnviar: _cuenta.pedir,
+        club: club,
+        negocio: widget.mesa.negocio,
       ),
     );
     if (verCuenta == true && mounted) _verCuenta();
@@ -67,50 +71,60 @@ class _MesaDentroState extends State<MesaDentro> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: _menu,
-        builder: (context, _) {
-          final m = widget.mesa;
-          final menu = _menu.menuData;
-          if (_menu.loading) return const CargandoMesa();
-          if (menu == null) {
-            return PantallaMesa(
-                negocio: m.negocio,
-                mesa: m.mesa,
-                logoUrl: m.logoUrl,
-                titulo: 'No pudimos abrir el menú',
-                texto: 'Vuelve a escanear el código o habla con el mesero.');
-          }
-          return Scaffold(
-            backgroundColor: menu.theme.bg,
-            body: SafeArea(
-              child: Column(children: [
-                FranjaMenu(
-                    texto: '${m.mesa} · ${m.miNombre}',
-                    volver: 'Volver',
-                    onVolver: () => context.canPop() ? context.pop() : context.go('/')),
-                Expanded(
-                  child: MenuPage(
-                    menuData: menu,
-                    menuSlug: m.menuSlug,
-                    menuCodigo: menu.menuId,
-                    isPublished: true,
-                    onAgregar: _orden.agregar,
-                  ),
-                ),
-                ListenableBuilder(
-                  listenable: Listenable.merge([_orden, _cuenta]),
-                  builder: (_, _) => BarraMesa(
-                    theme: menu.theme,
-                    totalCuenta: _cuenta.hayPedidos ? _cuenta.cuenta!.total : null,
-                    cantidad: _orden.cantidad,
-                    totalPedido: _orden.total,
-                    onCuenta: _verCuenta,
-                    onPedido: _verPedido,
-                  ),
-                ),
-              ]),
+    listenable: _menu,
+    builder: (context, _) {
+      final m = widget.mesa;
+      final menu = _menu.menuData;
+      if (_menu.loading) return const CargandoMesa();
+      if (menu == null) {
+        return PantallaMesa(
+          negocio: m.negocio,
+          mesa: m.mesa,
+          logoUrl: m.logoUrl,
+          titulo: 'No pudimos abrir el menú',
+          texto: 'Vuelve a escanear el código o habla con el mesero.',
+        );
+      }
+      return ConClub(menu: menu.menuId!, builder: (context, club) => _enElMenu(menu, club));
+    },
+  );
+
+  Widget _enElMenu(PublicMenuData menu, UseClub club) {
+    final m = widget.mesa;
+    return Scaffold(
+      backgroundColor: menu.theme.bg,
+      body: SafeArea(
+        child: Column(
+          children: [
+            FranjaMenu(
+              texto: '${m.mesa} · ${m.miNombre}',
+              volver: 'Volver',
+              onVolver: () => context.canPop() ? context.pop() : context.go('/'),
             ),
-          );
-        },
-      );
+            Expanded(
+              child: MenuPage(
+                menuData: menu,
+                menuSlug: m.menuSlug,
+                menuCodigo: menu.menuId,
+                isPublished: true,
+                onAgregar: _orden.agregar,
+                club: club,
+              ),
+            ),
+            ListenableBuilder(
+              listenable: Listenable.merge([_orden, _cuenta]),
+              builder: (_, _) => BarraMesa(
+                theme: menu.theme,
+                totalCuenta: _cuenta.hayPedidos ? _cuenta.cuenta!.total : null,
+                cantidad: _orden.cantidad,
+                totalPedido: _orden.total,
+                onCuenta: _verCuenta,
+                onPedido: () => _verPedido(club),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

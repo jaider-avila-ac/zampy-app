@@ -20,6 +20,8 @@ import 'modules/growth/invitations/pages/invitaciones_page.dart';
 import 'modules/menu/create/create_menu_page.dart';
 import 'modules/menu/editor/atencion/atencion_page.dart';
 import 'modules/menu/editor/atencion/seccion_atencion.dart';
+import 'modules/menu/editor/club/club_page.dart';
+import 'modules/club/pages/puntos_cuenta_page.dart';
 import 'modules/menu/editor/live/menu_editor_live_page.dart';
 import 'modules/menu/editor/info/menu_info_page.dart';
 import 'modules/menu/editor/stats/pages/estadisticas_page.dart';
@@ -49,7 +51,7 @@ final routeObserver = RouteObserver<PageRoute<void>>();
 bool _isPublicPath(String path) {
   if (path == '/' || path == '/explore' || path == '/about') return true;
   if (path == '/preview/demo') return true;
-  if (path.startsWith('/menu/') || path.startsWith('/mesa/')) return true;
+  if (path.startsWith('/menu/') || path.startsWith('/mesa/') || path.startsWith('/puntos/')) return true;
   if (path.startsWith('/invite/')) return true;
   if (path == '/login' || path == '/register') return true;
   if (path == '/auth/verify-sent' ||
@@ -113,6 +115,14 @@ GoRouter _buildRouter(AuthContext auth) {
           );
         },
       ),
+      // lo que abre el QR de puntos que muestra el mesero
+      GoRoute(
+        path: '/puntos/:cuenta',
+        builder: (context, state) {
+          final cuenta = state.pathParameters['cuenta'] ?? '';
+          return PuntosCuentaPage(key: ValueKey(cuenta), cuenta: cuenta);
+        },
+      ),
       // el cliente en la mesa: lo que abre el QR impreso
       GoRoute(
         path: '/mesa/:qr',
@@ -165,6 +175,10 @@ GoRouter _buildRouter(AuthContext auth) {
           codigo: state.pathParameters['codigo'] ?? '',
           enfocarHorario: state.uri.queryParameters['paso'] == 'horario',
         ),
+      ),
+      GoRoute(
+        path: '/menus/:codigo/clientes-frecuentes',
+        builder: (context, state) => ClubPage(codigo: state.pathParameters['codigo'] ?? ''),
       ),
       // cocina, historial, mesas y cuentas del negocio (dueño o editor), en una sola página
       GoRoute(

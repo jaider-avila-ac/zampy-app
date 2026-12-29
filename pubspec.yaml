@@ -103,5 +103,6 @@ flutter:
   assets:
     - assets/icons/
     - assets/logos/
+    - assets/tarjetas/
     - assets/sonidos/
     - assets/creadores/

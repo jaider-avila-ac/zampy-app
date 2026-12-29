@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart' hide MenuTheme;
 
-import '../../../orders/hooks/pagina_cursor.dart' show mensaje;
+import '../../../../shared/accion.dart';
+import '../../../club/components/elegir_premio.dart';
+import '../../../club/components/puntos_del_pedido.dart';
+import '../../../club/hooks/use_club.dart';
 import '../../../orders/utils/formato.dart';
 import '../../../orders/utils/order_items.dart';
 import '../hooks/orden.dart';
@@ -16,7 +19,7 @@ typedef ExitoOrden = ({String titulo, String texto, String otra});
 
 /// La orden de una mesa antes de enviarla y la confirmación al terminar (equivale a HojaOrden.jsx). La usan el mesero
 /// y el cliente: cada uno dice a dónde va ([onEnviar]) y qué sigue. Se cierra devolviendo true si se eligió la otra
-/// salida de [exito].
+/// salida de [exito]. [club]: los puntos del cliente en [negocio]; el mesero no lo pasa.
 class HojaOrden extends StatefulWidget {
   const HojaOrden({
     super.key,
@@ -28,6 +31,8 @@ class HojaOrden extends StatefulWidget {
     required this.textoEnviar,
     required this.exito,
     required this.onEnviar,
+    this.club,
+    this.negocio = '',
   });
 
   final Orden orden;
@@ -38,19 +43,20 @@ class HojaOrden extends StatefulWidget {
   final String textoEnviar;
   final ExitoOrden exito;
   final Future<void> Function(PedidoNuevo pedido) onEnviar;
+  final UseClub? club;
+  final String negocio;
 
   @override
   State<HojaOrden> createState() => _HojaOrdenState();
 }
 
-class _HojaOrdenState extends State<HojaOrden> {
+class _HojaOrdenState extends State<HojaOrden> with Accion {
   final _nota = TextEditingController();
   // lo que dice la hoja queda fijo mientras está abierta: tras enviar, el destino del mesero ya es otra cuenta
   late final _campo = widget.nota;
   late final _exito = widget.exito;
-  bool _enviando = false;
-  bool _enviada = false;
-  String? _error;
+  String? _premio;
+  num? _enviado; // el total de lo que ya se envió
 
   @override
   void dispose() {
@@ -59,20 +65,19 @@ class _HojaOrdenState extends State<HojaOrden> {
   }
 
   Future<void> _enviar() async {
-    if (_enviando || widget.orden.items.isEmpty) return;
-    setState(() {
-      _enviando = true;
-      _error = null;
-    });
-    try {
-      await widget.onEnviar(widget.orden.paraEnviar(nota: _nota.text));
-      widget.orden.vaciar();
-      if (mounted) setState(() => _enviada = true);
-    } catch (e) {
-      if (mounted) setState(() => _error = mensaje(e, 'No se pudo enviar. Intenta de nuevo.'));
-    } finally {
-      if (mounted) setState(() => _enviando = false);
-    }
+    final orden = widget.orden;
+    final total = orden.total;
+    if (orden.items.isEmpty) return;
+    final pedido = orden.paraEnviar(nota: _nota.text, premio: premioPara(widget.club?.club, _premio, total));
+    if (!await intentar(() => widget.onEnviar(pedido), siFalla: 'No se pudo enviar. Intenta de nuevo.')) return;
+    orden.vaciar();
+    widget.club?.recargar();
+    if (mounted) setState(() => _enviado = total);
+  }
+
+  void _elegirPremio(String? premio) {
+    widget.orden.esOtroPedido();
+    setState(() => _premio = premio);
   }
 
   @override
@@ -81,9 +86,21 @@ class _HojaOrdenState extends State<HojaOrden> {
         icono: Icons.assignment_outlined,
         titulo: widget.titulo,
         subtitulo: widget.mesaNombre,
-        child: _enviada
-            ? _Enviada(theme: widget.theme, exito: _exito)
-            : ListenableBuilder(listenable: widget.orden, builder: (_, _) => _porEnviar()),
+        child: switch (_enviado) {
+          final total? => _Enviada(
+              theme: widget.theme,
+              exito: _exito,
+              puntos: widget.club == null
+                  ? null
+                  : PuntosDelPedido(
+                      ctrl: widget.club!,
+                      theme: widget.theme,
+                      negocio: widget.negocio,
+                      total: total,
+                      cuando: 'se pague la mesa'),
+            ),
+          null => ListenableBuilder(listenable: Listenable.merge([widget.orden, widget.club]), builder: (_, _) => _porEnviar()),
+        },
       );
 
   Widget _porEnviar() {
@@ -111,6 +128,8 @@ class _HojaOrdenState extends State<HojaOrden> {
                   onRemove: () => o.quitar(buildOrderItemKey(item)),
                   onUpdate: (d) => o.cambiarCantidad(buildOrderItemKey(item), d),
                 ),
+              if (widget.club?.club case final club?)
+                ElegirPremio(theme: t, club: club, total: o.total, elegido: _premio, onElegir: _elegirPremio),
               const SizedBox(height: 4),
               _CampoNota(controller: _nota, campo: _campo, theme: t, onChanged: o.esOtroPedido),
             ],
@@ -126,16 +145,13 @@ class _HojaOrdenState extends State<HojaOrden> {
                 Expanded(child: Text('Total', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.textMuted))),
                 Text(precio(o.total), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: t.text)),
               ]),
-              if (_error != null) ...[
-                const SizedBox(height: 6),
-                Text(_error!, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Color(0xFFEF4444))),
-              ],
+              avisoDeAccion(),
               const SizedBox(height: 10),
               BotonMenu(
                 theme: t,
                 texto: widget.textoEnviar,
                 icono: Icons.check_circle_outline,
-                enviando: _enviando,
+                enviando: enviando,
                 onPressed: o.items.isEmpty ? null : _enviar,
               ),
             ],
@@ -190,10 +206,11 @@ class _CampoNota extends StatelessWidget {
 }
 
 class _Enviada extends StatelessWidget {
-  const _Enviada({required this.theme, required this.exito});
+  const _Enviada({required this.theme, required this.exito, this.puntos});
 
   final MenuTheme theme;
   final ExitoOrden exito;
+  final Widget? puntos;
 
   @override
   Widget build(BuildContext context) {
@@ -208,6 +225,7 @@ class _Enviada extends StatelessWidget {
           Text(exito.titulo, textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: t.text)),
           const SizedBox(height: 4),
           Text(exito.texto, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: t.textMuted)),
+          ?puntos,
           const SizedBox(height: 20),
           BotonMenu(theme: t, texto: 'Agregar más productos', onPressed: () => Navigator.pop(context)),
           const SizedBox(height: 4),

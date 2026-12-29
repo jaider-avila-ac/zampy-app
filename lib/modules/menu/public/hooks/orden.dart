@@ -5,7 +5,8 @@ import '../../../orders/utils/order_items.dart';
 
 /// Lo que se envía al confirmar una orden. El mismo pedido reenviado (mala señal, doble toque) conserva su
 /// [requestId] y el servidor no lo repite.
-typedef PedidoNuevo = ({String requestId, List<Map<String, dynamic>> items, String? nota});
+/// [premio]: el que se lleva con sus puntos.
+typedef PedidoNuevo = ({String requestId, List<Map<String, dynamic>> items, String? nota, String? premio});
 
 /// La orden de una mesa antes de enviarla: la del mesero o la de un cliente en la mesa (equivale a useOrden.js). Va
 /// aparte del carrito, que es de la cuenta y de un menú, no de una mesa. [clave]: para no perderla si se sale del menú
@@ -42,13 +43,14 @@ class Orden extends ChangeNotifier {
 
   void vaciar() => _cambiar(const []);
 
-  /// Cambió algo que acompaña a la orden (la nota): lo que se envíe ya es otro pedido.
+  /// Cambió algo que acompaña a la orden (la nota, el premio): lo que se envíe ya es otro pedido.
   void esOtroPedido() => _requestId = _nuevoId();
 
-  PedidoNuevo paraEnviar({String nota = ''}) => (
+  PedidoNuevo paraEnviar({String nota = '', String? premio}) => (
         requestId: _requestId,
         items: _items.map(toOrderItemPayload).toList(),
         nota: nota.trim().isEmpty ? null : nota.trim(),
+        premio: premio,
       );
 
   void _cambiar(List<Map<String, dynamic>> nuevos) {

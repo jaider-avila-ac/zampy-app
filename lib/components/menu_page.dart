@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../context/cart_context.dart';
+import '../modules/club/components/franja_puntos.dart';
+import '../modules/club/hooks/use_club.dart';
 import '../modules/menu/public/components/cart_sheet.dart';
 import '../modules/menu/public/edicion/edicion_menu.dart';
 import '../modules/menu/public/edicion/producto/producto_editable.dart';
@@ -42,11 +44,15 @@ class MenuPage extends StatefulWidget {
     this.esPropio = false,
     this.initialProductId,
     this.onAgregar,
+    this.club,
   });
 
   /// Se arma la orden de una mesa en vez de un pedido con carrito: recibe cada producto ya configurado. Con [staffMode]
   /// la toma el mesero; sin él, un cliente de la mesa.
   final void Function(Map<String, dynamic> item)? onAgregar;
+
+  /// Los puntos de quien lo ve; null si lo abre el personal.
+  final UseClub? club;
 
   final PublicMenuData menuData;
   final String? menuSlug;
@@ -148,7 +154,10 @@ class _MenuPageState extends State<MenuPage> {
     // Carrito del menú (guardado en el servidor), como initMenu de CartContext en React.
     if (_pedidosActivos) {
       final info = widget.menuData.info;
-      context.read<CartContext>().initMenu(widget.menuCodigo!, widget.menuSlug, info.whatsapp, info.name);
+      final carrito = context.read<CartContext>();
+      // avisa a los demás: no puede ser mientras se dibuja esta pantalla
+      WidgetsBinding.instance.addPostFrameCallback(
+          (_) => carrito.initMenu(widget.menuCodigo!, widget.menuSlug, info.whatsapp, info.name));
     }
 
     final initialId = widget.initialProductId;
@@ -250,6 +259,7 @@ class _MenuPageState extends State<MenuPage> {
           menuCodigo: widget.menuCodigo!,
           theme: theme,
           info: widget.menuData.info,
+          club: widget.club,
         ),
         child: Stack(
           clipBehavior: Clip.none,
@@ -368,6 +378,11 @@ class _MenuPageState extends State<MenuPage> {
                 theme: theme,
                 onTap: _openProduct,
               ),
+            ),
+
+          if (widget.club case final club? when !_isSearching)
+            SliverToBoxAdapter(
+              child: FranjaPuntos(ctrl: club, theme: theme, negocio: info.name),
             ),
 
           // ── Header de sección: título + línea + count + toggle ────────

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../../components/menu_page.dart';
 import '../../../../shared/app_colors.dart';
 import '../edicion/menu_editable.dart';
+import '../../../club/hooks/use_club.dart';
 import '../../../mesero/utils/tomar_orden.dart';
 import '../components/menu_mesero.dart';
 import '../hooks/use_public_menu.dart';
@@ -136,19 +137,22 @@ class _PublicMenuView extends StatelessWidget {
       );
     }
 
-    return Scaffold(
-      backgroundColor: menu.theme.bg,
-      body: SafeArea(
-        child: MenuPage(
-          menuData: menu,
-          menuSlug: slug,
-          menuCodigo: menu.menuId,
-          isPublished: menu.publicado,
-          staffMode: staffMode,
-          esPropio: menu.esPropio || ctrl.esEditor,
-          initialProductId: initialProductId,
-        ),
-      ),
-    );
+    Widget pagina([UseClub? club]) => Scaffold(
+          backgroundColor: menu.theme.bg,
+          body: SafeArea(
+            child: MenuPage(
+              menuData: menu,
+              menuSlug: slug,
+              menuCodigo: menu.menuId,
+              isPublished: menu.publicado,
+              staffMode: staffMode,
+              esPropio: menu.esPropio || ctrl.esEditor,
+              initialProductId: initialProductId,
+              club: club,
+            ),
+          ),
+        );
+    final menuId = menu.menuId;
+    return staffMode || menuId == null ? pagina() : ConClub(menu: menuId, builder: (_, club) => pagina(club));
   }
 }

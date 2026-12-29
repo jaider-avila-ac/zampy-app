@@ -6,6 +6,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../context/auth_context.dart';
 import '../../../../context/cart_context.dart';
 import '../../../../services/pedido_service.dart';
+import '../../../club/components/elegir_premio.dart';
+import '../../../club/components/puntos_del_pedido.dart';
+import '../../../club/hooks/use_club.dart';
 import '../../../orders/utils/order_items.dart';
 import '../models/public_menu_model.dart';
 
@@ -25,19 +28,20 @@ String fmtPrecio(num? v) {
 Future<void> abrirUrl(String url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
 
 class CartSheet extends StatefulWidget {
-  const CartSheet({super.key, required this.menuCodigo, required this.theme, this.info});
+  const CartSheet({super.key, required this.menuCodigo, required this.theme, this.info, this.club});
 
   final String menuCodigo;
   final MenuTheme theme;
   final MenuInfo? info;
+  final UseClub? club; // los puntos del cliente, si el negocio tiene club
 
-  static Future<void> show(BuildContext context, {required String menuCodigo, required MenuTheme theme, MenuInfo? info}) =>
+  static Future<void> show(BuildContext context, {required String menuCodigo, required MenuTheme theme, MenuInfo? info, UseClub? club}) =>
       showModalBottomSheet(
         context: context,
         isScrollControlled: true,
         constraints: hojaConstraints(context),
         backgroundColor: Colors.transparent,
-        builder: (_) => CartSheet(menuCodigo: menuCodigo, theme: theme, info: info),
+        builder: (_) => CartSheet(menuCodigo: menuCodigo, theme: theme, info: info, club: club),
       );
 
   @override
@@ -52,6 +56,8 @@ class _CartSheetState extends State<CartSheet> {
   String _error = '';
   bool _ok = false;
   String _waUrl = '';
+  String? _premio;
+  num _totalEnviado = 0;
   // Se conserva mientras no cambie el pedido: un reintento tras un fallo no lo duplica.
   String _requestId = PedidoService.nuevoRequestId();
   String _firma = '';
@@ -83,12 +89,15 @@ class _CartSheetState extends State<CartSheet> {
       setState(() => _error = 'Escribe un número de teléfono de contacto para poder enviar el pedido.');
       return;
     }
+    final total = cart.total;
+    final premio = premioPara(_club?.club, _premio, total);
     final firma = [
       cart.items.map(buildOrderItemKey).join('|'),
       cart.items.map((i) => i['quantity']).join(','),
       _telefono.text.trim(),
       _direccion.text.trim(),
       _referencia.text.trim(),
+      premio ?? '',
     ].join('#');
     if (firma != _firma) {
       _firma = firma;
@@ -124,11 +133,14 @@ class _CartSheetState extends State<CartSheet> {
         direccionReferencia: _referencia.text.trim().isEmpty ? null : _referencia.text.trim(),
         telefono: _telefono.text.trim(),
         items: items,
+        premio: premio,
       );
       cart.clearCart();
+      _club?.recargar();
       if (!mounted) return;
       setState(() {
         _waUrl = r['waUrl']?.toString() ?? '';
+        _totalEnviado = total;
         _ok = true;
       });
     } catch (e) {
@@ -140,6 +152,11 @@ class _CartSheetState extends State<CartSheet> {
   }
 
   bool get _esWhatsapp => widget.info?.pedidosModo == 'whatsapp';
+
+  /// Lo que solo va por WhatsApp no queda registrado: no da puntos ni lleva premios.
+  UseClub? get _club => _esWhatsapp ? null : widget.club;
+
+  String get _negocio => widget.info?.name.isNotEmpty == true ? widget.info!.name : 'este negocio';
 
   @override
   Widget build(BuildContext context) {
@@ -205,6 +222,8 @@ class _CartSheetState extends State<CartSheet> {
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13, color: t.textMuted),
           ),
+          if (_club case final club?)
+            PuntosDelPedido(ctrl: club, theme: t, negocio: _negocio, total: _totalEnviado, cuando: 'recibas tu pedido'),
           if (_waUrl.isNotEmpty) ...[
             const SizedBox(height: 20),
             // Bloque "Recomendado: WhatsApp" — temizado con el color del menú (como c.primary en React), no verde.
@@ -279,6 +298,18 @@ class _CartSheetState extends State<CartSheet> {
               onRemove: () => cart.removeItem(buildOrderItemKey(item)),
               onUpdate: (d) => cart.updateQuantity(buildOrderItemKey(item), d),
             ),
+        if (_club case final ctrl?)
+          ListenableBuilder(
+            listenable: ctrl,
+            builder: (_, _) => ctrl.club == null
+                ? const SizedBox.shrink()
+                : ElegirPremio(
+                    theme: t,
+                    club: ctrl.club!,
+                    total: cart.total,
+                    elegido: _premio,
+                    onElegir: (p) => setState(() => _premio = p)),
+          ),
         const SizedBox(height: 12),
         _campo(_telefono, Icons.phone_outlined, 'Teléfono de contacto', 'Ej: 300 123 4567', obligatorio: true,
             teclado: TextInputType.phone),
@@ -307,8 +338,8 @@ class _CartSheetState extends State<CartSheet> {
             Expanded(
               child: Text(
                 _esWhatsapp
-                    ? 'Se abrirá WhatsApp con tu pedido para enviarlo a ${widget.info?.name.isNotEmpty == true ? widget.info!.name : 'este negocio'}. El negocio confirma y cobra directamente; Zammpy no recibe ni custodia este dinero.'
-                    : 'Envías una solicitud a ${widget.info?.name.isNotEmpty == true ? widget.info!.name : 'este negocio'}. El negocio confirma el pedido y cobra directamente; Zammpy no recibe ni custodia este dinero.',
+                    ? 'Se abrirá WhatsApp con tu pedido para enviarlo a $_negocio. El negocio confirma y cobra directamente; Zammpy no recibe ni custodia este dinero.'
+                    : 'Envías una solicitud a $_negocio. El negocio confirma el pedido y cobra directamente; Zammpy no recibe ni custodia este dinero.',
                 style: TextStyle(fontSize: 11, color: t.textMuted),
               ),
             ),

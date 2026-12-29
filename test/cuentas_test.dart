@@ -233,7 +233,7 @@ void main() {
   for (final ancho in [320.0, 1024.0]) {
     testWidgets('cuenta cerrada: se despliega y se puede corregir ($ancho)', (tester) async {
       var corregida = false;
-      await _montar(tester, CuentaTile(cuenta: _cuenta(), onCorregir: () => corregida = true, onPago: () {}), ancho: ancho);
+      await _montar(tester, CuentaTile(menu: 'm', cuenta: _cuenta(), onCorregir: () => corregida = true, onPago: () {}), ancho: ancho);
       await tester.tap(find.text('Mesa 4 · Juan'));
       await tester.pumpAndSettle();
       expect(find.text('Nota: Sin cebolla'), findsOneWidget);
@@ -247,7 +247,7 @@ void main() {
   }
 
   testWidgets('sin saldo no se ofrece conciliar', (tester) async {
-    await _montar(tester, CuentaTile(cuenta: _cuenta({'saldoPendiente': 0}), onCorregir: () {}, onPago: () {}));
+    await _montar(tester, CuentaTile(menu: 'm', cuenta: _cuenta({'saldoPendiente': 0}), onCorregir: () {}, onPago: () {}));
     await tester.tap(find.text('Mesa 4 · Juan'));
     await tester.pumpAndSettle();
     expect(find.text('Conciliar saldo'), findsNothing);

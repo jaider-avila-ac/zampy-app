@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../shared/app_colors.dart';
 import '../../../../shared/responsive.dart';
+import '../../../club/components/qr_puntos_sheet.dart';
 import '../../../orders/components/comun/estados_lista.dart';
 import '../../../orders/components/comun/filtro_fechas.dart';
 import '../../../orders/components/comun/franja_datos.dart';
@@ -82,7 +83,7 @@ class _MisMesasState extends State<MisMesas> {
                 else if (h.cuentas.isEmpty)
                   const ListaVacia(icono: Icons.receipt_long_outlined, texto: 'No cerraste cuentas en estas fechas')
                 else ...[
-                  ...h.cuentas.map((c) => Padding(padding: const EdgeInsets.only(bottom: 8), child: _OrdenCard(cuenta: c))),
+                  ...h.cuentas.map((c) => Padding(padding: const EdgeInsets.only(bottom: 8), child: _OrdenCard(menu: widget.menu, cuenta: c))),
                   CargarMasBoton(hayMas: h.hayMas, cargando: h.cargandoMas, onPressed: h.cargarMas),
                 ],
               ],
@@ -128,8 +129,9 @@ class RondaHistorialRow extends StatelessWidget {
 }
 
 class _OrdenCard extends StatefulWidget {
-  const _OrdenCard({required this.cuenta});
+  const _OrdenCard({required this.menu, required this.cuenta});
 
+  final String menu;
   final CuentaMesa cuenta;
 
   @override
@@ -179,6 +181,7 @@ class _OrdenCardState extends State<_OrdenCard> {
                   mesaNombre: c.mesaNombre,
                 )),
               ),
+            BotonQrPuntos(menu: widget.menu, cuenta: c),
           ]),
         ),
     ]);

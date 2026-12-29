@@ -217,7 +217,7 @@ void main() {
 
     Future<void> pie(WidgetTester tester, CuentaMesa? cuenta) => _montar(
           tester,
-          PieCuenta(cuenta: cuenta, cerrando: false, onDelMenu: () {}, onFueraDelMenu: () {}, onPago: () {}, onCerrar: () {}),
+          PieCuenta(menu: 'm', cuenta: cuenta, cerrando: false, onDelMenu: () {}, onFueraDelMenu: () {}, onPago: () {}, onCerrar: () {}),
           ancho: 320,
         );
 

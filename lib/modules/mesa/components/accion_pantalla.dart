@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../shared/app_colors.dart';
-import '../../orders/hooks/pagina_cursor.dart' show mensaje;
+import '../../../shared/accion.dart';
 
-/// El botón de una pantalla de entrada: evita el doble toque y muestra el error debajo sin quitarlo.
+/// El botón de una pantalla de entrada, con su error debajo.
 class AccionPantalla extends StatefulWidget {
   const AccionPantalla({super.key, required this.texto, required this.accion, this.icono, this.activo = true});
 
@@ -16,49 +15,26 @@ class AccionPantalla extends StatefulWidget {
   State<AccionPantalla> createState() => _AccionPantallaState();
 }
 
-class _AccionPantallaState extends State<AccionPantalla> {
-  bool _enviando = false;
-  String? _error;
-
-  Future<void> _tocar() async {
-    if (_enviando) return;
-    setState(() {
-      _enviando = true;
-      _error = null;
-    });
-    try {
-      await widget.accion();
-    } catch (e) {
-      if (mounted) setState(() => _error = mensaje(e, 'No se pudo. Intenta de nuevo.'));
-    } finally {
-      if (mounted) setState(() => _enviando = false);
-    }
-  }
-
+class _AccionPantallaState extends State<AccionPantalla> with Accion {
   @override
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           FilledButton.icon(
-            onPressed: _enviando || !widget.activo ? null : _tocar,
+            onPressed: enviando || !widget.activo ? null : () => intentar(widget.accion),
             style: FilledButton.styleFrom(
               minimumSize: const Size(0, 48),
               textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
-            icon: _enviando
+            icon: enviando
                 ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                 : widget.icono == null
                     ? null
                     : Icon(widget.icono, size: 18),
             label: Text(widget.texto),
           ),
-          if (_error != null) ...[
-            const SizedBox(height: 12),
-            Text(_error!,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: AppColors.kRed)),
-          ],
+          avisoDeAccion(align: TextAlign.center),
         ],
       );
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../shared/app_colors.dart';
+import '../../../club/components/qr_puntos_sheet.dart';
 import '../../../orders/models/cuenta_mesa.dart';
 
 /// Lo que sigue en la mesa: agregar algo y, cuando ya se entregó todo, registrar el pago o cerrar. Solo un botón
@@ -8,6 +9,7 @@ import '../../../orders/models/cuenta_mesa.dart';
 class PieCuenta extends StatelessWidget {
   const PieCuenta({
     super.key,
+    required this.menu,
     required this.cuenta,
     required this.cerrando,
     required this.onDelMenu,
@@ -16,6 +18,7 @@ class PieCuenta extends StatelessWidget {
     required this.onCerrar,
   });
 
+  final String menu;
   final CuentaMesa? cuenta;
   final bool cerrando;
   final VoidCallback onDelMenu;
@@ -38,6 +41,7 @@ class PieCuenta extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 8,
         children: [
+          if (c?.qrDePuntos ?? false) BotonQrPuntos(menu: menu, cuenta: c),
           Row(spacing: 8, children: [
             Expanded(child: _boton(Icons.add, c == null ? 'Tomar pedido' : 'Agregar', onDelMenu, principal: !terminar)),
             Expanded(child: _boton(Icons.edit_note, 'Fuera del menú', onFueraDelMenu, principal: false)),

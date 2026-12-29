@@ -85,6 +85,7 @@ class MenuResumen {
   final bool esPropio;
   final String? miRol;
   final List<PasoMenu> pasos;
+  final bool tienePuntos; // el plan trae clientes frecuentes
   final bool atiendeMesas; // el plan trae mesas; sin ese dato no se bloquea nada: decide el servidor
 
   const MenuResumen({
@@ -95,6 +96,7 @@ class MenuResumen {
     required this.esPropio,
     this.miRol,
     this.pasos = const [],
+    this.tienePuntos = true,
     this.atiendeMesas = true,
   });
 
@@ -102,6 +104,7 @@ class MenuResumen {
     final draft = json['draft'];
     final info = draft is Map ? draft['info'] : null;
     final infoMap = info is Map ? Map<String, dynamic>.from(info) : const {};
+    final suscripcion = json['subscription'];
     return MenuResumen(
       codigo: (json['codigo'] ?? json['id'] ?? '').toString(),
       slug: json['slug'] as String? ?? '',
@@ -113,6 +116,7 @@ class MenuResumen {
           .whereType<Map>()
           .map((e) => PasoMenu.fromJson(Map<String, dynamic>.from(e)))
           .toList(),
+      tienePuntos: suscripcion is! Map || suscripcion['puntosHabilitados'] != false,
       atiendeMesas: json['atiendeMesas'] != false,
     );
   }

@@ -107,7 +107,8 @@ class _CuentasSeccionState extends State<CuentasSeccion> {
           TarjetaLista(children: [
             for (final (i, c) in _cerradas.items.indexed) ...[
               if (i > 0) const Divider(height: 1, color: Color(0xFFF1F5F9)),
-              CuentaTile(key: ValueKey(c.codigo), cuenta: c, onCorregir: () => _corregir(c), onPago: () => _pagar(c)),
+              CuentaTile(
+                  key: ValueKey(c.codigo), menu: widget.menu, cuenta: c, onCorregir: () => _corregir(c), onPago: () => _pagar(c)),
             ],
             CargarMasBoton(hayMas: _cerradas.hayMas, cargando: _cerradas.cargandoMas, onPressed: _cerradas.cargarMas),
           ]),

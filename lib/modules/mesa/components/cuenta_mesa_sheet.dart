@@ -33,7 +33,7 @@ class _CuentaMesaSheetState extends State<CuentaMesaSheet> {
         AdicionSheet(
           plato: plato,
           secciones: adicionesDelPlato(plato, widget.catalogo),
-          onAgregar: (requestId, items) => widget.ctrl.pedir((requestId: requestId, items: items, nota: null)),
+          onAgregar: (requestId, items) => widget.ctrl.pedir((requestId: requestId, items: items, nota: null, premio: null)),
         ),
       );
 

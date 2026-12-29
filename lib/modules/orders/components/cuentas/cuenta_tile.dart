@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../../../../shared/app_colors.dart';
+import '../../../club/components/qr_puntos_sheet.dart';
 import '../../models/cuenta_mesa.dart';
 import '../../utils/formato.dart';
 import 'detalle_cuenta.dart';
 
 /// Una cuenta de mesa cerrada: al tocarla se despliega lo que se pidió y, si algo quedó mal, cómo corregirlo.
 class CuentaTile extends StatefulWidget {
-  const CuentaTile({super.key, required this.cuenta, required this.onCorregir, required this.onPago});
+  const CuentaTile({super.key, required this.menu, required this.cuenta, required this.onCorregir, required this.onPago});
 
+  final String menu;
   final CuentaMesa cuenta;
   final VoidCallback onCorregir;
   final VoidCallback onPago;
@@ -59,6 +61,7 @@ class _CuentaTileState extends State<CuentaTile> {
               children: [
                 DetalleCuenta(cuenta: c),
                 const SizedBox(height: 4),
+                BotonQrPuntos(menu: widget.menu, cuenta: c),
                 Wrap(spacing: 8, children: [
                   _Accion(Icons.price_change_outlined, 'Corregir valor', widget.onCorregir),
                   if (c.saldoPendiente != 0)

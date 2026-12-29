@@ -34,6 +34,7 @@ class MesaClienteService {
         'requestId': pedido.requestId,
         'items': pedido.items,
         'nota': ?pedido.nota,
+        'premio': ?pedido.premio,
       });
 
   static Future<void> cancelar(String qr, String pedido) => _pedir('POST', qr, '/pedidos/$pedido/cancelar');
