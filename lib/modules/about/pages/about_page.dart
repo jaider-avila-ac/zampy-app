@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../shared/app_header.dart';
 import '../../../components/layout/sidebar.dart';
+import '../components/equipo.dart';
 
 // Equivalente a src/modules/about/pages/AboutPage.jsx en React
 
@@ -74,50 +75,7 @@ class AboutPage extends StatelessWidget {
 
             const SizedBox(height: 40),
 
-            // ── Creadores ───────────────────────────────────────────────────
-            Center(
-              child: Column(
-                children: [
-                  // Fotos
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _CreadorAvatar(asset: 'assets/creadores/jaider-avila.png', name: 'Jaider Avila'),
-                      const SizedBox(width: 16),
-                      _CreadorAvatar(asset: 'assets/creadores/juan-pablo-perez.png', name: 'Juan Pablo Pérez'),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  // Nombres y títulos
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: const [
-                      _CreadorInfo(
-                        nombre:      'Jaider Luis Avila Correa',
-                        titulo:      'Ingeniero de Sistemas',
-                        universidad: 'Corp. Universitaria Remington',
-                      ),
-                      SizedBox(width: 32),
-                      _CreadorInfo(
-                        nombre:      'Juan Pablo Pérez Díaz',
-                        titulo:      'Ingeniero de Sistemas',
-                        universidad: 'Universidad de Córdoba',
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  // Quote
-                  const Text(
-                    '"Construyendo con insomnio y café."',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF94A3B8),
-                        fontStyle: FontStyle.italic),
-                  ),
-                ],
-              ),
-            ),
+            const Equipo(),
 
             const SizedBox(height: 32),
             const Divider(color: Color(0xFFF1F5F9)),
@@ -183,53 +141,6 @@ class _Paragraph extends StatelessWidget {
             fontSize: 14,
             color: Color(0xFF475569),
             height: 1.6),
-      );
-}
-
-class _CreadorAvatar extends StatelessWidget {
-  const _CreadorAvatar({required this.asset, required this.name});
-  final String asset;
-  final String name;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 2),
-          boxShadow: [
-            BoxShadow(color: Colors.black.withValues(alpha: 0.10), blurRadius: 6),
-          ],
-        ),
-        child: CircleAvatar(
-          radius: 32,
-          backgroundImage: AssetImage(asset),
-        ),
-      );
-}
-
-class _CreadorInfo extends StatelessWidget {
-  const _CreadorInfo({required this.nombre, required this.titulo, required this.universidad});
-  final String nombre;
-  final String titulo;
-  final String universidad;
-
-  @override
-  Widget build(BuildContext context) => Column(
-        children: [
-          Text(nombre,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF0F172A))),
-          const SizedBox(height: 2),
-          Text(titulo,
-              style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
-          const SizedBox(height: 1),
-          Text(universidad,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8))),
-        ],
       );
 }
 
