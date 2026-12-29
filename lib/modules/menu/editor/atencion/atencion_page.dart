@@ -114,7 +114,7 @@ class _AtencionPageState extends State<AtencionPage> {
               child: CocinaEnVivo(menu: widget.codigo),
             ),
           SeccionAtencion.historial => HistorialSeccion(menu: widget.codigo, conMesas: menu.atiendeMesas),
-          SeccionAtencion.mesas => MesasSeccion(menu: widget.codigo),
+          SeccionAtencion.mesas => MesasSeccion(menu: widget.codigo, negocio: menu.nombre),
           SeccionAtencion.cuentas => CuentasSeccion(menu: widget.codigo),
         },
       ),

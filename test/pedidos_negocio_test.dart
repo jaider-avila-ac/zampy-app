@@ -1,19 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zammpy_app/modules/menu/editor/mesas/mesa_model.dart';
-import 'package:zammpy_app/modules/menu/editor/mesas/mesa_tile.dart';
 import 'package:zammpy_app/modules/orders/components/comun/filtro_fechas.dart';
 import 'package:zammpy_app/modules/orders/components/comun/resumen_ventas_card.dart';
-import 'package:zammpy_app/modules/orders/components/cuentas/cuenta_tile.dart';
-import 'package:zammpy_app/modules/orders/components/cuentas/vista_cuentas.dart';
-import 'package:zammpy_app/modules/orders/hooks/catalogo_menu.dart';
-import 'package:zammpy_app/modules/orders/hooks/use_cuentas.dart';
 import 'package:zammpy_app/modules/orders/components/historial/pedido_historial_tile.dart';
-import 'package:zammpy_app/modules/orders/models/cuenta_mesa.dart';
 import 'package:zammpy_app/modules/orders/models/pedido_negocio.dart';
 import 'package:zammpy_app/modules/orders/utils/formato.dart';
 
-// Fase 14: pedidos del negocio, cuentas de mesa y mesas.
+// Pedidos (domicilios) del negocio: el historial y lo vendido.
 
 final _pedidoJson = <String, dynamic>{
   'codigo': 'PED123456789',
@@ -52,35 +45,6 @@ final _pedidoJson = <String, dynamic>{
       'quantity': 1,
       'priceBreakdown': {'subtotal': 3000},
     },
-  ],
-};
-
-final _cuentaJson = <String, dynamic>{
-  'codigo': 'ORD123456789',
-  'mesaCodigo': 'MES123456789',
-  'mesaNombre': 'Mesa 4',
-  'referencia': 'Juan',
-  'meseroNombre': 'Pedro',
-  'abiertaEn': '2026-10-30T12:00:00',
-  'total': 60000,
-  'totalEnCurso': 52000,
-  'saldoPendiente': 8000,
-  'rondas': [
-    {
-      'codigo': 'RON1',
-      'estado': 'en_proceso',
-      'total': 52000,
-      'nota': 'Sin cebolla',
-      'items': [
-        {'cantidad': 2, 'prodNombre': 'Bandeja', 'detalle': 'Grande', 'nota': null},
-      ],
-    },
-  ],
-  'ajustes': [
-    {'tipo': 'CARGO', 'valor': 8000, 'motivo': 'Servicio a domicilio', 'actorNombre': 'Ana'},
-  ],
-  'pagos': [
-    {'tipo': 'ABONO', 'medio': 'EFECTIVO', 'valor': 52000, 'actorNombre': 'Ana'},
   ],
 };
 
@@ -143,27 +107,6 @@ void main() {
       expect(p.direccionReferencia, 'Casa azul');
     });
 
-    test('cuenta de mesa con rondas, ajustes y pagos', () {
-      final c = CuentaMesa.fromJson(_cuentaJson);
-      expect(c.codigo, 'ORD123456789');
-      expect(c.mesaCodigo, 'MES123456789');
-      expect(c.conSaldo, isTrue);
-      expect(c.rondas.single.items.single.nombre, 'Bandeja');
-      expect(c.ajustes.single.esCargo, isTrue);
-      expect(c.pagos.single.esAbono, isTrue);
-    });
-
-    test('mesa: ocupada con pedidos activos', () {
-      final m = Mesa.fromJson({
-        'codigo': 'MES1',
-        'nombre': 'Terraza',
-        'capacidad': 4,
-        'activo': true,
-        'pedidosActivos': 2,
-      });
-      expect(m.ocupada, isTrue);
-      expect(m.capacidad, 4);
-    });
   });
 
   group('widgets', () {
@@ -195,72 +138,6 @@ void main() {
       expect(find.text('Registrar pago'), findsNothing);
     });
 
-    testWidgets('CuentaTile en curso despliega detalle y acciones', (tester) async {
-      await _montar(
-        tester,
-        CuentaTile(
-          cuenta: CuentaMesa.fromJson(_cuentaJson),
-          enCurso: true,
-          menu: 'MEN1',
-          onAgregarItem: () {},
-          onAjustar: () {},
-          onPago: () {},
-          onCambiada: () {},
-        ),
-      );
-      expect(find.textContaining('Mesa 4'), findsOneWidget);
-      expect(find.text(r'$52.000'), findsOneWidget); // total en curso
-      await tester.tap(find.textContaining('Mesa 4'));
-      await tester.pumpAndSettle();
-      expect(find.text('Nota: Sin cebolla'), findsOneWidget);
-      expect(find.text('Agregar ítem olvidado'), findsOneWidget);
-      expect(find.text('Conciliar saldo'), findsOneWidget);
-      expect(find.text('Cerrar cuenta'), findsOneWidget);
-      expect(find.text('Cancelar (ignorar todo)'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('CuentaTile cerrada no permite cerrar ni agregar ítems', (tester) async {
-      await _montar(
-        tester,
-        CuentaTile(
-          cuenta: CuentaMesa.fromJson({..._cuentaJson, 'saldoPendiente': 0}),
-          enCurso: false,
-          menu: 'MEN1',
-          onAgregarItem: () {},
-          onAjustar: () {},
-          onPago: () {},
-          onCambiada: () {},
-        ),
-      );
-      await tester.tap(find.textContaining('Mesa 4'));
-      await tester.pumpAndSettle();
-      expect(find.text('Registrar ajuste auditado'), findsOneWidget);
-      expect(find.text('Cerrar cuenta'), findsNothing);
-      expect(find.text('Agregar ítem olvidado'), findsNothing);
-      expect(find.text('Conciliar saldo'), findsNothing);
-    });
-
-    for (final ancho in [360.0, 1024.0]) {
-      testWidgets('MesaTile ocupada no se puede eliminar ($ancho)', (tester) async {
-        var eliminada = false;
-        await _montar(
-          tester,
-          MesaTile(
-            mesa: const Mesa(codigo: 'MES1', nombre: 'Terraza VIP', activo: true, capacidad: 6, pedidosActivos: 1),
-            onEditar: () {},
-            onAlternar: () {},
-            onEliminar: () => eliminada = true,
-          ),
-          ancho: ancho,
-        );
-        await tester.tap(find.byTooltip('Tiene pedidos activos'));
-        expect(eliminada, isFalse);
-        expect(find.text('Terraza VIP'), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      });
-    }
-
     testWidgets('resumen y filtro caben en un teléfono estrecho', (tester) async {
       await _montar(
         tester,
@@ -278,30 +155,5 @@ void main() {
       expect(find.text('30 oct 2026'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
-
-    testWidgets('VistaCuentas pinta totales y la lista de cuentas', (tester) async {
-      final cuentas = _CuentasFalsas([CuentaMesa.fromJson(_cuentaJson)], 52000);
-      await _montar(tester, VistaCuentas(cuentas: cuentas, menu: 'MEN1', catalogo: CatalogoMenu('MEN1')));
-      // el modo (en curso / cerradas) sale del tipo de estado: un estado que no es UseCuentasEnCurso es de cerradas
-      expect(find.text('CUENTAS CERRADAS'), findsOneWidget);
-      expect(find.text('1'), findsOneWidget);
-      expect(find.textContaining('Mesa 4'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
   });
-}
-
-class _CuentasFalsas extends ChangeNotifier implements CuentasVista {
-  _CuentasFalsas(this.items, this.total);
-
-  @override
-  final List<CuentaMesa> items;
-  @override
-  final num total;
-  @override
-  bool get cargando => false;
-  @override
-  String? get error => null;
-  @override
-  Future<void> recargar({bool silencioso = false}) async {}
 }

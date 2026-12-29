@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../modules/orders/models/pago_nuevo.dart';
 import 'api_client.dart';
 
 // Equivalente a src/services/pedidoService.js (lado cliente). Los pedidos se identifican por su código.
@@ -110,12 +111,6 @@ class PedidoService {
     return data is List ? data.map(_map).toList() : const [];
   }
 
-  /// Ítem olvidado en una cuenta (queda entregado); items con la forma de toOrderItemPayload.
-  static Future<void> agregarItemCuenta(String menu, String cuenta, List<Map<String, dynamic>> items) async {
-    await ApiClient.instance.post('/api/v1/pedidos/menu/$menu/cuentas/$cuenta/items',
-        body: {'items': items, 'requestId': nuevoRequestId('ajuste')});
-  }
-
   /// Ajuste auditado: tipo CARGO | DESCUENTO; el requestId evita duplicarlo si se reintenta.
   static Future<void> crearAjusteCuenta(String menu, String cuenta,
       {required String tipo, required num valor, required String motivo, required String requestId}) async {
@@ -123,10 +118,8 @@ class PedidoService {
         body: {'tipo': tipo, 'valor': valor, 'motivo': motivo, 'requestId': requestId});
   }
 
-  /// Movimiento de pago auditado: tipo ABONO | REVERSO; medio EFECTIVO | TARJETA | TRANSFERENCIA | OTRO.
-  static Future<void> crearMovimientoPagoCuenta(String menu, String cuenta,
-      {required String tipo, required String medio, required num valor, String? motivo, required String requestId}) async {
-    await ApiClient.instance.post('/api/v1/pedidos/menu/$menu/cuentas/$cuenta/pagos',
-        body: {'requestId': requestId, 'tipo': tipo, 'medio': medio, 'valor': valor, 'motivo': motivo});
+  /// Pago o devolución sobre una cuenta ya cerrada.
+  static Future<void> registrarPagoCuenta(String menu, String cuenta, PagoNuevo pago) async {
+    await ApiClient.instance.post('/api/v1/pedidos/menu/$menu/cuentas/$cuenta/pagos', body: pago.toJson());
   }
 }

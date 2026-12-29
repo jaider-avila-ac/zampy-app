@@ -22,6 +22,9 @@ const estadosPedido = <String, EstadoVista>{
   'cancelado': EstadoVista('Cancelado', Color(0xFF94A3B8), Color(0xFFF1F5F9), Color(0xFFE2E8F0)),
 };
 
+/// Un pedido (de mesa o domicilio) está abierto mientras falte entregarlo o cancelarlo.
+bool estadoAbierto(String estado) => const {'pendiente', 'en_proceso', 'listo'}.contains(estado);
+
 EstadoVista estadoPedido(String estado) => estadosPedido[estado] ?? estadosPedido['pendiente']!;
 
 const confirmacionCancelar = Confirmacion('¿Cancelar este pedido?',

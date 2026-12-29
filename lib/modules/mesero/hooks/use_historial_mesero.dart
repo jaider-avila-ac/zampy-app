@@ -8,7 +8,7 @@ import '../../orders/utils/formato.dart';
 
 enum ModoHistorial { individual, porMesa }
 
-/// "Mis órdenes" del mesero en un rango: sus rondas (individual) o sus cuentas cerradas por páginas (por mesa).
+/// "Mis mesas" del mesero en un rango: sus pedidos (individual) o sus cuentas cerradas por páginas (por mesa).
 /// Los totales son de todo el rango (equivale a useHistorialMesero.js).
 class UseHistorialMesero extends ChangeNotifier {
   UseHistorialMesero(this.menu);

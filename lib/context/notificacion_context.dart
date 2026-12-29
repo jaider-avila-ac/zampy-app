@@ -11,6 +11,9 @@ import '../services/sonido_avisos.dart';
 // Equivalente a src/context/NotificacionContext.jsx en React
 // Incluye WebSocket STOMP igual que React (@stomp/stompjs)
 
+/// El último aviso que llegó en vivo: de qué se trata, de qué menú y a qué se refiere (el nombre de la mesa, por ejemplo).
+typedef AvisoRecibido = ({String tipo, String menu, String entidad, DateTime recibido});
+
 class NotificacionContext extends ChangeNotifier {
   int _unread = 0;
   Map<String, dynamic>? _suscripcionAlerta;
@@ -21,6 +24,7 @@ class NotificacionContext extends ChangeNotifier {
   bool _websocketConectado = false;
   String? _websocketError;
   int _authExpiredSeq = 0;
+  AvisoRecibido? _ultimoAviso;
   StompClient? _stomp;
   String? _connectedToken;
 
@@ -33,6 +37,7 @@ class NotificacionContext extends ChangeNotifier {
   bool get websocketConectado => _websocketConectado;
   String? get websocketError => _websocketError;
   int get authExpiredSeq => _authExpiredSeq;
+  AvisoRecibido? get ultimoAviso => _ultimoAviso;
 
   void setUnread(int count) {
     if (_unread == count) return;
@@ -76,6 +81,7 @@ class NotificacionContext extends ChangeNotifier {
     _unread = 0;
     _suscripcionAlerta = null;
     _pedidosMenuCodigo = null;
+    _ultimoAviso = null;
     _websocketConectado = false;
     _websocketError = null;
     _stomp?.deactivate();
@@ -125,18 +131,19 @@ class NotificacionContext extends ChangeNotifier {
     _stomp?.subscribe(
       destination: '/user/queue/notificaciones',
       callback: (frame) {
+        Map<String, dynamic> data = const {};
+        try {
+          data = jsonDecode(frame.body ?? '{}') as Map<String, dynamic>;
+        } catch (_) {}
+        String dato(String clave) => '${data[clave] ?? ''}';
+        _ultimoAviso =
+            (tipo: dato('tipo'), menu: dato('menuCodigo'), entidad: dato('entidadNombre'), recibido: DateTime.now());
         _notificacionSeq++;
         incrementUnread();
         // si el aviso sale en la barra de estado, ya trae el sonido del sistema
         if (!NotificacionesLocales.habilitadas) SonidoAvisos.sonar();
         // Aviso en la barra de estado (si el usuario activó las notificaciones del sistema).
-        try {
-          final data = jsonDecode(frame.body ?? '{}') as Map<String, dynamic>;
-          NotificacionesLocales.mostrar(
-            titulo: (data['entidadNombre'] ?? '').toString(),
-            texto: (data['vistaPrevia'] ?? '').toString(),
-          );
-        } catch (_) {}
+        if (data.isNotEmpty) NotificacionesLocales.mostrar(titulo: dato('entidadNombre'), texto: dato('vistaPrevia'));
       },
     );
 

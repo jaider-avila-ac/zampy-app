@@ -1,35 +1,31 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../context/notificacion_context.dart';
 import '../../../../shared/app_colors.dart';
+import '../../../../shared/avisos.dart';
 import '../../../../shared/confirmar_dialog.dart';
 import '../../../../shared/responsive.dart';
 import '../../../orders/components/comun/estados_lista.dart';
+import '../../../orders/components/comun/hoja_formulario.dart';
 import '../../../orders/hooks/eventos_pedidos.dart';
 import '../../../orders/hooks/pagina_cursor.dart' show mensaje;
+import '../../../orders/models/mesa.dart';
+import 'imprimir_qr.dart';
+import 'mesa_card.dart';
 import 'mesa_form_sheet.dart';
-import 'mesa_model.dart';
-import 'mesa_tile.dart';
+import 'qr_mesa_sheet.dart';
 import 'use_mesas.dart';
 
-// La sección "Mesas y QR" (equivale a MesasPage.jsx): CRUD de las mesas del menú, activar/desactivar y refresco en vivo (otro admin o un
-// mesero crea/edita una mesa o abre/cierra una cuenta).
-
-/// Texto de la confirmación; activar no es destructivo, así que no va en rojo.
-Confirmacion _confirmacion(Mesa mesa, {required bool eliminar}) {
-  if (eliminar) {
-    return Confirmacion('¿Eliminar mesa?', '"${mesa.nombre}" se eliminará permanentemente.', 'Eliminar', peligro: true);
-  }
-  return mesa.activo
-      ? const Confirmacion('¿Desactivar mesa?', 'La mesa dejará de aparecer en la vista del mesero.', 'Desactivar', peligro: true)
-      : const Confirmacion('¿Activar mesa?', 'La mesa volverá a aparecer en la vista del mesero.', 'Activar');
-}
-
+/// La sección "Mesas y QR" (equivale a MesasPage.jsx): crear, editar y dejar de usar mesas, y su QR para imprimir. Se
+/// refresca en vivo cuando otra persona cambia una mesa o abre o cierra una cuenta.
 class MesasSeccion extends StatefulWidget {
-  const MesasSeccion({super.key, required this.menu});
+  const MesasSeccion({super.key, required this.menu, required this.negocio});
 
   final String menu;
+  final String negocio;
 
   @override
   State<MesasSeccion> createState() => _MesasSeccionState();
@@ -38,6 +34,7 @@ class MesasSeccion extends StatefulWidget {
 class _MesasSeccionState extends State<MesasSeccion> {
   late final _mesas = UseMesas(widget.menu);
   late final EventosPedidos _eventos;
+  bool _imprimiendo = false;
 
   @override
   void initState() {
@@ -54,28 +51,56 @@ class _MesasSeccionState extends State<MesasSeccion> {
   }
 
   Future<void> _formulario([Mesa? mesa]) async {
-    final guardada = await showModalBottomSheet<Mesa>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      constraints: hojaConstraints(context),
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
-        child: MesaFormSheet(menu: widget.menu, mesa: mesa),
-      ),
-    );
+    final guardada = await abrirHoja<Mesa>(context, MesaFormSheet(menu: widget.menu, mesa: mesa));
     if (guardada != null) _mesas.guardada(guardada);
   }
 
-  Future<void> _accion(Mesa mesa, {required bool eliminar}) async {
-    if (!await confirmar(context, _confirmacion(mesa, eliminar: eliminar))) return;
+  void _verQr(Mesa mesa) => abrirHoja<void>(context, QrMesaSheet(mesa: mesa, negocio: widget.negocio));
+
+  /// Hace el cambio, confirmándolo antes si puede dañar algo.
+  Future<void> _hacer(Future<void> Function() cambio, [Confirmacion? c]) async {
+    if (c != null && !await confirmar(context, c)) return;
     try {
-      await (eliminar ? _mesas.eliminar(mesa) : _mesas.alternarActivo(mesa));
-      _mesas.mostrarError(null);
+      await cambio();
     } catch (e) {
-      _mesas.mostrarError(mensaje(e, eliminar ? 'No se pudo eliminar' : 'No se pudo actualizar'));
+      if (mounted) avisar(context, mensaje(e, 'No se pudo hacer el cambio.'), error: true);
+    }
+  }
+
+  // volver a usar una mesa no daña nada: se hace de una vez
+  void _alternar(Mesa m) => _hacer(
+      () => _mesas.alternar(m),
+      m.activo
+          ? Confirmacion('¿Dejar de usar ${m.nombre}?',
+              'No aparecerá para los meseros y su QR quedará bloqueado. Puedes volver a usarla cuando quieras.', 'Dejar de usar',
+              peligro: true)
+          : null);
+
+  void _cambiarQr(Mesa m) => _hacer(
+      () async {
+        final cambiada = await _mesas.cambiarQr(m);
+        if (mounted) _verQr(cambiada); // lo que sigue es imprimir el nuevo
+      },
+      Confirmacion(
+          '¿Cambiar el QR de ${m.nombre}?',
+          'El QR impreso y la etiqueta NFC de esta mesa dejarán de servir y tendrás que imprimirlo otra vez. Hazlo solo si '
+              'alguien está usando mal el actual.',
+          'Cambiar QR',
+          peligro: true));
+
+  void _eliminar(Mesa m) => _hacer(() => _mesas.eliminar(m),
+      Confirmacion('¿Eliminar ${m.nombre}?', 'Se borra la mesa y su QR deja de servir.', 'Eliminar', peligro: true));
+
+  Future<void> _imprimir() async {
+    final enUso = [for (final m in _mesas.mesas) if (m.activo && m.qr != null) m];
+    if (enUso.isEmpty) return avisar(context, 'No hay mesas en uso para imprimir.');
+    setState(() => _imprimiendo = true);
+    try {
+      await imprimirQr(mesas: enUso, negocio: widget.negocio);
+    } catch (_) {
+      if (mounted) avisar(context, 'No se pudo abrir la impresión. Intenta de nuevo.', error: true);
+    } finally {
+      if (mounted) setState(() => _imprimiendo = false);
     }
   }
 
@@ -89,40 +114,74 @@ class _MesasSeccionState extends State<MesasSeccion> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: contenidoPadding(context, maxWidth: 1150, top: 0),
             children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton.icon(
-                  onPressed: () => _formulario(),
-                  style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Nueva mesa', style: TextStyle(fontWeight: FontWeight.w700)),
-                ),
-              ),
-              const SizedBox(height: 12),
               if (_mesas.error != null) ErrorLista(_mesas.error!),
               if (_mesas.cargando)
                 const CargandoLista()
-              else if (_mesas.mesas.isEmpty)
+              else if (_mesas.mesas.isEmpty && _mesas.error == null) ...[
                 const ListaVacia(
                   icono: Icons.table_restaurant_outlined,
-                  texto: 'No hay mesas configuradas\nCrea tu primera mesa para que los meseros puedan tomar pedidos.',
-                )
-              else
-                TarjetaLista(children: [
-                  if (esTablet(context)) const MesasEncabezado(),
-                  for (var i = 0; i < _mesas.mesas.length; i++) ...[
-                    if (i > 0 || esTablet(context)) const Divider(height: 1, color: Color(0xFFF1F5F9)),
-                    MesaTile(
-                      key: ValueKey(_mesas.mesas[i].codigo),
-                      mesa: _mesas.mesas[i],
-                      onEditar: () => _formulario(_mesas.mesas[i]),
-                      onAlternar: () => _accion(_mesas.mesas[i], eliminar: false),
-                      onEliminar: () => _accion(_mesas.mesas[i], eliminar: true),
-                    ),
-                  ],
-                ]),
+                  texto: 'Crea tu primera mesa\nCada mesa tiene su QR para que los clientes pidan desde el celular.',
+                ),
+                Center(child: _botonNueva()),
+              ] else ...[
+                _botones(),
+                const SizedBox(height: 12),
+                _tarjetas(context),
+              ],
             ],
           ),
         ),
+      );
+
+  Widget _botonNueva() => FilledButton.icon(
+        onPressed: _formulario,
+        style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+        icon: const Icon(Icons.add, size: 18),
+        label: const Text('Nueva mesa'),
+      );
+
+  Widget _botones() {
+    final estilo = OutlinedButton.styleFrom(
+      minimumSize: const Size(0, 44),
+      foregroundColor: AppColors.kTextPrimary,
+      backgroundColor: Colors.white,
+      side: const BorderSide(color: Color(0xFFCBD5E1)),
+    );
+    return Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.end, children: [
+      OutlinedButton.icon(
+        onPressed: () => context.push('/mesero/${widget.menu}'),
+        style: estilo,
+        icon: const Icon(Icons.room_service_outlined, size: 18),
+        label: const Text('Atender mesas'),
+      ),
+      OutlinedButton.icon(
+        onPressed: _imprimiendo ? null : _imprimir,
+        style: estilo,
+        icon: const Icon(Icons.print_outlined, size: 18),
+        label: Text(_imprimiendo ? 'Preparando…' : 'Imprimir QR'),
+      ),
+      _botonNueva(),
+    ]);
+  }
+
+  Widget _tarjetas(BuildContext context) => AlignedGridView.count(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        crossAxisCount: esAncho(context) ? 3 : (esTablet(context) ? 2 : 1),
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        itemCount: _mesas.mesas.length,
+        itemBuilder: (_, i) {
+          final m = _mesas.mesas[i];
+          return MesaCard(
+            key: ValueKey(m.codigo),
+            mesa: m,
+            onVerQr: () => _verQr(m),
+            onEditar: () => _formulario(m),
+            onAlternar: () => _alternar(m),
+            onCambiarQr: () => _cambiarQr(m),
+            onEliminar: () => _eliminar(m),
+          );
+        },
       );
 }

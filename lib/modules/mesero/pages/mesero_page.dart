@@ -4,19 +4,26 @@ import 'package:provider/provider.dart';
 import '../../../context/notificacion_context.dart';
 import '../../../shared/app_colors.dart';
 import '../../../shared/app_header.dart';
+import '../../../shared/avisos.dart';
 import '../../../shared/responsive.dart';
+import '../../menu/public/models/public_menu_model.dart';
 import '../../orders/components/comun/estados_lista.dart';
+import '../../orders/components/comun/hoja_formulario.dart';
+import '../../orders/hooks/catalogo_menu.dart';
 import '../../orders/hooks/eventos_pedidos.dart';
-import '../components/historial/mis_ordenes_mesero.dart';
-import '../components/mesa_card.dart';
+import '../../orders/models/mesa.dart';
+import '../components/historial/mis_mesas.dart';
+import '../components/mesas_grid.dart';
 import '../components/panel/mesa_panel.dart';
-import '../hooks/use_historial_mesero.dart';
+import '../components/pestanas_mesero.dart';
+import '../components/qr/cupo_sheet.dart';
+import '../components/qr/qr_mesa.dart';
+import '../hooks/activacion_qr.dart';
+import '../hooks/solicitudes_acceso.dart';
 import '../hooks/use_mesas_mesero.dart';
-import '../models/mesa_mesero.dart';
 
-// Equivalente a MeseroPage.jsx: mesas y la mesa elegida (en tablet ancha, lado a lado; en el teléfono, una a la vez)
-// y el historial "Mis órdenes". Se refresca en vivo con los eventos de pedidos del menú.
-
+/// Vista del mesero (equivale a MeseroPage.jsx): las mesas y la elegida al lado (en teléfono y tablet vertical, una a la
+/// vez) y su historial "Mis mesas". Se refresca en vivo con los eventos del menú.
 class MeseroPage extends StatefulWidget {
   const MeseroPage({super.key, required this.codigo});
 
@@ -28,192 +35,123 @@ class MeseroPage extends StatefulWidget {
 
 class _MeseroPageState extends State<MeseroPage> {
   late final _mesas = UseMesasMesero(widget.codigo);
-  late final _historial = UseHistorialMesero(widget.codigo);
+  late final _activacion = ActivacionQr(widget.codigo, alCambiar: _mesas.recargar);
+  late final SolicitudesAcceso _solicitudes;
   late final EventosPedidos _eventos;
+  PublicMenuData? _catalogo;
   String? _mesaCodigo; // por código: siempre se lee la versión al día de la mesa
-  bool _verHistorial = false;
-  bool _historialCargado = false;
+  bool _enMisMesas = false;
 
   @override
   void initState() {
     super.initState();
-    _eventos = EventosPedidos(context.read<NotificacionContext>(), widget.codigo, _mesas.recargar);
-    _mesas.cargar();
+    final notificaciones = context.read<NotificacionContext>();
+    _solicitudes = SolicitudesAcceso(notificaciones, widget.codigo);
+    _eventos = EventosPedidos(notificaciones, widget.codigo, _mesas.recargar);
+    _mesas.addListener(() => _solicitudes.alActualizar(_mesas.mesas));
+    _cargar();
+  }
+
+  Future<void> _cargar() async {
+    await _mesas.cargar();
+    final slug = _mesas.resumen?.slug ?? '';
+    if (slug.isEmpty) return;
+    final catalogo = await cargarCatalogo(slug);
+    if (mounted) setState(() => _catalogo = catalogo);
   }
 
   @override
   void dispose() {
     _eventos.cerrar();
+    _solicitudes.dispose();
+    _activacion.dispose();
     _mesas.dispose();
-    _historial.dispose();
     super.dispose();
   }
 
-  MesaMesero? get _mesa => _mesas.mesas.where((m) => m.codigo == _mesaCodigo).firstOrNull;
+  Mesa? get _mesa => _mesas.mesas.where((m) => m.codigo == _mesaCodigo && !m.abiertaPorOtro).firstOrNull;
 
-  void _elegir(MesaMesero m) {
-    if (m.abiertaPorOtro) return;
-    setState(() => _mesaCodigo = m.codigo);
+  void _cerrarPanel() => setState(() => _mesaCodigo = null);
+
+  Future<void> _avisarSiFalla(Future<String?> accion) async {
+    final error = await accion;
+    if (error != null && mounted) avisar(context, error, error: true);
   }
 
-  void _cambiarVista(bool historial) {
-    setState(() => _verHistorial = historial);
-    if (historial && !_historialCargado) {
-      _historialCargado = true;
-      _historial.cargar();
-    }
-  }
+  // con capacidad basta un toque; si no la tiene, se pregunta cuántas personas hay
+  void _activar(Mesa m) => m.capacidad == null ? _pedirCupo(m) : _avisarSiFalla(_activacion.activar(m));
+
+  void _pedirCupo(Mesa m) =>
+      mostrarHoja(context, CupoSheet(mesa: m, onGuardar: (cupo) => _activacion.guardarCupo(m, cupo)));
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: _mesas,
+        listenable: Listenable.merge([_mesas, _activacion, _solicitudes]),
         builder: (context, _) {
           final ancho = esAncho(context);
           final mesa = _mesa;
-          // en el teléfono, con una mesa abierta, "atrás" vuelve a la cuadrícula
-          final panelSolo = !ancho && mesa != null && !_verHistorial;
+          // con una mesa abierta en pantalla angosta, su propia cabecera reemplaza a la de la página y "atrás" la cierra
+          final panelSolo = !ancho && mesa != null && !_enMisMesas;
           return PopScope(
             canPop: !panelSolo,
-            onPopInvokedWithResult: (didPop, _) {
-              if (!didPop && panelSolo) setState(() => _mesaCodigo = null);
+            onPopInvokedWithResult: (salio, _) {
+              if (!salio && panelSolo) _cerrarPanel();
             },
             child: Scaffold(
               backgroundColor: AppColors.kBgPage,
-              appBar: AppHeader(
-                title: (_mesas.resumen?.nombre ?? '').isEmpty ? 'Vista mesero' : _mesas.resumen!.nombre,
-                subtitle: 'Vista del mesero',
-              ),
-              body: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                    color: Colors.white,
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                    child: Wrap(spacing: 6, children: [
-                      _Pestana(icono: Icons.table_restaurant_outlined, texto: 'Mesas', activa: !_verHistorial, onTap: () => _cambiarVista(false)),
-                      _Pestana(icono: Icons.assignment_outlined, texto: 'Mis órdenes', activa: _verHistorial, onTap: () => _cambiarVista(true)),
-                    ]),
-                  ),
-                  const Divider(height: 1),
-                  Expanded(child: _cuerpo(ancho, mesa, panelSolo)),
-                ],
+              appBar: panelSolo ? null : AppHeader(title: _mesas.resumen?.nombre ?? 'Mesas'),
+              body: SafeArea(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (!panelSolo)
+                      PestanasMesero(enMisMesas: _enMisMesas, onElegir: (v) => setState(() => _enMisMesas = v)),
+                    Expanded(child: _cuerpo(mesa, ancho: ancho)),
+                  ],
+                ),
               ),
             ),
           );
         },
       );
 
-  Widget _cuerpo(bool ancho, MesaMesero? mesa, bool panelSolo) {
-    if (_verHistorial) return MisOrdenesMesero(historial: _historial);
+  Widget _cuerpo(Mesa? mesa, {required bool ancho}) {
+    if (_enMisMesas) return MisMesas(menu: widget.codigo);
     if (_mesas.cargando) return const CargandoLista();
+    final panel = mesa == null ? null : _panel(mesa, conVolver: !ancho);
+    if (!ancho && panel != null) return panel;
 
-    final panel = mesa == null
-        ? null
-        : MesaPanel(
-            key: ValueKey(mesa.codigo),
-            menu: widget.codigo,
-            slug: _mesas.resumen?.slug,
-            mesa: mesa,
-            onMesaLibre: _mesas.recargar,
-          );
-
-    if (panelSolo) {
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Container(
-          color: Colors.white,
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: () => setState(() => _mesaCodigo = null),
-            icon: const Icon(Icons.arrow_back, size: 16),
-            label: const Text('Mesas'),
-          ),
-        ),
-        const Divider(height: 1),
-        Expanded(child: panel!),
-      ]);
-    }
-
-    final grilla = RefreshIndicator(
-      onRefresh: _mesas.recargar,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (_mesas.error != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 40),
-              child: Column(children: [
-                Text(_mesas.error!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.kRed)),
-                TextButton(onPressed: _mesas.cargar, child: const Text('Reintentar')),
-              ]),
-            )
-          else if (_mesas.mesas.isEmpty)
-            const ListaVacia(
-              icono: Icons.table_restaurant_outlined,
-              texto: 'Sin mesas configuradas\nEl administrador del menú debe crear mesas primero.',
-            )
-          else ...[
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 200,
-                mainAxisExtent: 112,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-              ),
-              itemCount: _mesas.mesas.length,
-              itemBuilder: (_, i) => MesaCard(
-                mesa: _mesas.mesas[i],
-                seleccionada: _mesas.mesas[i].codigo == _mesaCodigo,
-                onTap: () => _elegir(_mesas.mesas[i]),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text('${_mesas.mesas.length} mesa${_mesas.mesas.length == 1 ? '' : 's'}',
-                textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: AppColors.kTextMuted)),
-          ],
-        ],
-      ),
+    final grilla = MesasGrid(
+      mesas: _mesas.mesas,
+      error: _mesas.error,
+      elegida: mesa?.codigo,
+      activando: _activacion.ocupada,
+      pideAcceso: _solicitudes.pide,
+      onElegir: (m) => setState(() => _mesaCodigo = m.codigo),
+      onActivar: _activar,
+      onRecargar: _mesas.error == null ? _mesas.recargar : _cargar,
     );
-
-    // tablet ancha: cuadrícula y panel lado a lado (como lg: en la web)
-    if (ancho) {
-      return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Expanded(child: grilla),
-        const VerticalDivider(width: 1),
-        SizedBox(
-          width: 400,
-          child: ColoredBox(
-            color: const Color(0xFFF8FAFC),
-            child: panel ?? const ListaVacia(icono: Icons.assignment_outlined, texto: 'Selecciona una mesa'),
-          ),
-        ),
-      ]);
-    }
-    return grilla;
+    if (panel == null) return grilla;
+    return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Expanded(child: grilla),
+      const VerticalDivider(width: 1),
+      SizedBox(width: 416, child: panel),
+    ]);
   }
-}
 
-class _Pestana extends StatelessWidget {
-  const _Pestana({required this.icono, required this.texto, required this.activa, required this.onTap});
-
-  final IconData icono;
-  final String texto;
-  final bool activa;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => ChoiceChip(
-        avatar: Icon(icono, size: 15, color: activa ? Colors.white : AppColors.kTextSecondary),
-        label: Text(texto),
-        selected: activa,
-        showCheckmark: false,
-        onSelected: (_) => onTap(),
-        labelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: activa ? Colors.white : AppColors.kTextSecondary),
-        selectedColor: AppColors.kBlue,
-        backgroundColor: Colors.white,
-        side: BorderSide.none,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+  Widget _panel(Mesa mesa, {required bool conVolver}) => MesaPanel(
+        key: ValueKey(mesa.codigo),
+        menu: widget.codigo,
+        slug: _mesas.resumen?.slug,
+        mesa: mesa,
+        catalogo: _catalogo,
+        accionesQr: AccionesQr(
+          ocupada: _activacion.ocupada,
+          onActivar: _activar,
+          onBloquear: (m) => _avisarSiFalla(_activacion.bloquear(m)),
+          onCupo: _pedirCupo,
+        ),
+        onVolver: conVolver ? _cerrarPanel : null,
+        onCambio: _mesas.recargar,
       );
 }

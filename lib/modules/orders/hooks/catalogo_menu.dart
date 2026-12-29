@@ -1,22 +1,14 @@
 import '../../../services/api_client.dart';
 import '../../menu/public/models/public_menu_model.dart';
 
-/// Los productos y grupos PUBLICADOS del menú, para agregar ítems a una cuenta (como menu.published en React). Se
-/// carga una vez por pantalla, al abrir "Agregar ítem olvidado". Sin versión publicada no hay catálogo (null).
-class CatalogoMenu {
-  CatalogoMenu(this.menu);
-
-  final String menu;
-  Future<PublicMenuData?>? _carga;
-
-  Future<PublicMenuData?> cargar() => _carga ??= _pedir().catchError((Object e) {
-        _carga = null; // un fallo no queda guardado: el siguiente intento vuelve a pedirlo
-        throw e;
-      });
-
-  Future<PublicMenuData?> _pedir() async {
-    final data = await ApiClient.instance.get('/api/v1/menus/$menu');
+/// Los productos y grupos PUBLICADOS del menú, para saber qué se le puede agregar a cada plato. Null si el menú no
+/// está publicado o no se pudo leer: solo no se ofrecen adiciones, lo demás sigue igual.
+Future<PublicMenuData?> cargarCatalogo(String slug) async {
+  try {
+    final data = await ApiClient.instance.get('/api/v1/public/menu/$slug', auth: false);
     if (data is! Map || data['published'] is! Map) return null;
     return PublicMenuData.fromRoot(Map<String, dynamic>.from(data));
+  } catch (_) {
+    return null;
   }
 }

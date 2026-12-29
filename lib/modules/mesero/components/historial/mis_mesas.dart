@@ -4,23 +4,38 @@ import '../../../../shared/app_colors.dart';
 import '../../../../shared/responsive.dart';
 import '../../../orders/components/comun/estados_lista.dart';
 import '../../../orders/components/comun/filtro_fechas.dart';
+import '../../../orders/components/comun/franja_datos.dart';
 import '../../../orders/models/cuenta_mesa.dart';
+import '../../../orders/models/mesa.dart' show cuantosPedidos;
 import '../../../orders/utils/formato.dart';
 import '../../hooks/use_historial_mesero.dart';
 import '../../utils/estado_ronda.dart';
 
-/// "Mis órdenes": las rondas del mesero (individual) o sus cuentas cerradas (por mesa) en un rango de fechas
-/// (equivale a MisPedidosMesero.jsx).
-class MisOrdenesMesero extends StatelessWidget {
-  const MisOrdenesMesero({super.key, required this.historial});
+/// "Mis mesas": los pedidos del mesero (individual) o sus cuentas cerradas (por mesa) en un rango de fechas (equivale a
+/// MisPedidosMesero.jsx).
+class MisMesas extends StatefulWidget {
+  const MisMesas({super.key, required this.menu});
 
-  final UseHistorialMesero historial;
+  final String menu;
+
+  @override
+  State<MisMesas> createState() => _MisMesasState();
+}
+
+class _MisMesasState extends State<MisMesas> {
+  late final _historial = UseHistorialMesero(widget.menu)..cargar();
+
+  @override
+  void dispose() {
+    _historial.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: historial,
+        listenable: _historial,
         builder: (context, _) {
-          final h = historial;
+          final h = _historial;
           final individual = h.modo == ModoHistorial.individual;
           return RefreshIndicator(
             onRefresh: h.cargar,
@@ -47,15 +62,13 @@ class MisOrdenesMesero extends StatelessWidget {
                   cargando: h.cargando,
                 ),
                 const SizedBox(height: 14),
-                Row(children: [
+                FranjaDatos(datos: [
                   if (individual) ...[
-                    _Metrica(valor: '${h.totalRondas}', titulo: 'Rondas'),
-                    const SizedBox(width: 10),
-                    _Metrica(valor: '${h.cancelados}', titulo: 'Cancelados', color: AppColors.kRed),
+                    (titulo: 'Pedidos', valor: '${h.totalRondas}'),
+                    (titulo: 'Cancelados', valor: '${h.cancelados}'),
                   ] else
-                    _Metrica(valor: '${h.cantidadCuentas}', titulo: 'Cuentas cerradas'),
-                  const SizedBox(width: 10),
-                  _Metrica(valor: precio(h.totalCobrado), titulo: 'Cobrado', destacada: true),
+                    (titulo: 'Cuentas cerradas', valor: '${h.cantidadCuentas}'),
+                  (titulo: 'Cobrado', valor: precio(h.totalCobrado)),
                 ]),
                 const SizedBox(height: 14),
                 if (h.error != null) ErrorLista(h.error!),
@@ -63,11 +76,11 @@ class MisOrdenesMesero extends StatelessWidget {
                   const CargandoLista()
                 else if (individual)
                   if (h.rondas.isEmpty)
-                    const ListaVacia(icono: Icons.assignment_outlined, texto: 'Sin rondas en este rango')
+                    const ListaVacia(icono: Icons.assignment_outlined, texto: 'Sin pedidos en estas fechas')
                   else
                     ...h.rondas.map((r) => Padding(padding: const EdgeInsets.only(bottom: 8), child: RondaHistorialRow(ronda: r)))
                 else if (h.cuentas.isEmpty)
-                  const ListaVacia(icono: Icons.receipt_long_outlined, texto: 'Sin cuentas cerradas en este rango')
+                  const ListaVacia(icono: Icons.receipt_long_outlined, texto: 'No cerraste cuentas en estas fechas')
                 else ...[
                   ...h.cuentas.map((c) => Padding(padding: const EdgeInsets.only(bottom: 8), child: _OrdenCard(cuenta: c))),
                   CargarMasBoton(hayMas: h.hayMas, cargando: h.cargandoMas, onPressed: h.cargarMas),
@@ -79,40 +92,7 @@ class MisOrdenesMesero extends StatelessWidget {
       );
 }
 
-class _Metrica extends StatelessWidget {
-  const _Metrica({required this.valor, required this.titulo, this.destacada = false, this.color});
-
-  final String valor;
-  final String titulo;
-  final bool destacada;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-          decoration: BoxDecoration(
-            color: destacada ? AppColors.kBlue : Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: destacada ? null : Border.all(color: AppColors.kCardBorder),
-          ),
-          child: Column(children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(valor,
-                  style: TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.w900, color: destacada ? Colors.white : color ?? AppColors.kTextPrimary)),
-            ),
-            const SizedBox(height: 2),
-            Text(titulo,
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w500, color: destacada ? const Color(0xFFC7D2FE) : AppColors.kTextSecondary)),
-          ]),
-        ),
-      );
-}
-
-/// Una ronda del historial: mesa, hora, estado y total.
+/// Un pedido del historial: mesa, hora, estado y total.
 class RondaHistorialRow extends StatelessWidget {
   const RondaHistorialRow({super.key, required this.ronda});
 
@@ -131,7 +111,7 @@ class RondaHistorialRow extends StatelessWidget {
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(ronda.mesaNombre ?? 'Ronda', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+            Text(ronda.mesaNombre ?? 'Pedido', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
             Text(hora(ronda.creadoEn), style: const TextStyle(fontSize: 11, color: AppColors.kTextMuted)),
           ]),
         ),
@@ -174,7 +154,7 @@ class _OrdenCardState extends State<_OrdenCard> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(c.mesaNombre, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
-                Text('${hora(c.cerradaEn)} · $n ronda${n == 1 ? '' : 's'}',
+                Text('${hora(c.cerradaEn)} · ${cuantosPedidos(n)}',
                     style: const TextStyle(fontSize: 11, color: AppColors.kTextMuted)),
               ]),
             ),

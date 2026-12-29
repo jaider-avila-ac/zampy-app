@@ -1,21 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../shared/app_colors.dart';
 import '../../../../shared/responsive.dart';
 
-/// Abre una hoja inferior que sube con el teclado y en tablet no ocupa todo el ancho. Devuelve true si se guardó.
-Future<bool> mostrarHoja(BuildContext context, Widget hoja) async {
-  final ok = await showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    constraints: hojaConstraints(context),
-    backgroundColor: Colors.white,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-    builder: (ctx) => Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom), child: hoja),
-  );
-  return ok == true;
-}
+/// Abre una hoja inferior que sube con el teclado y en tablet no ocupa todo el ancho. Devuelve lo que entregue al
+/// cerrarse, o null si se cierra sin guardar.
+Future<T?> abrirHoja<T>(BuildContext context, Widget hoja) => showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      constraints: hojaConstraints(context),
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom), child: hoja),
+    );
+
+/// Como [abrirHoja], para las que solo interesa si se guardó.
+Future<bool> mostrarHoja(BuildContext context, Widget hoja) async => await abrirHoja<Object>(context, hoja) == true;
 
 /// Título, subtítulo y contenido con scroll de una hoja de formulario.
 class HojaFormulario extends StatelessWidget {
@@ -46,7 +48,8 @@ class HojaFormulario extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  onPressed: () => Navigator.pop(context, false),
+                  tooltip: 'Cerrar',
+                  onPressed: () => Navigator.pop(context),
                   icon: const Icon(Icons.close, size: 20, color: AppColors.kTextMuted),
                   visualDensity: VisualDensity.compact,
                 ),
@@ -79,6 +82,73 @@ InputDecoration decoracionCampo({String? hint, String? prefijo}) => InputDecorat
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
     );
+
+/// Un valor en pesos, sin decimales: así "12.000" nunca se lee como 12.
+class CampoPesos extends StatelessWidget {
+  const CampoPesos({super.key, required this.controller, required this.validator, this.ayuda, this.onChanged, this.autofocus = false});
+
+  final TextEditingController controller;
+  final FormFieldValidator<String> validator;
+  final String? ayuda;
+  final ValueChanged<String>? onChanged;
+  final bool autofocus;
+
+  @override
+  Widget build(BuildContext context) => TextFormField(
+        controller: controller,
+        autofocus: autofocus,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
+        onChanged: onChanged,
+        decoration: decoracionCampo(prefijo: '\$ ').copyWith(helperText: ayuda),
+        validator: validator,
+      );
+}
+
+/// Por qué se corrige o se devuelve algo: queda guardado con quien lo hizo.
+class CampoMotivo extends StatelessWidget {
+  const CampoMotivo({super.key, required this.controller, this.ejemplo});
+
+  final TextEditingController controller;
+  final String? ejemplo;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Etiqueta('Motivo'),
+          TextFormField(
+            controller: controller,
+            maxLength: 300,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: decoracionCampo(hint: ejemplo).copyWith(counterText: ''),
+            validator: (v) => (v ?? '').trim().length < 5 ? 'Escribe el motivo (mínimo 5 letras).' : null,
+          ),
+        ],
+      );
+}
+
+/// La nota opcional de lo que se agrega a una cuenta.
+class CampoNota extends StatelessWidget {
+  const CampoNota({super.key, required this.controller, this.ejemplo});
+
+  final TextEditingController controller;
+  final String? ejemplo;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Etiqueta('Nota (opcional)'),
+          TextField(
+            controller: controller,
+            maxLength: 250,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: decoracionCampo(hint: ejemplo).copyWith(counterText: ''),
+          ),
+        ],
+      );
+}
 
 /// Botón principal de la hoja, con spinner mientras guarda.
 class BotonGuardar extends StatelessWidget {

@@ -1,36 +1,36 @@
 import 'package:flutter/material.dart';
 
 import '../../../../services/pedido_service.dart';
-import '../../../../shared/app_colors.dart';
-import '../../hooks/pagina_cursor.dart' show mensaje;
 import '../../models/cuenta_mesa.dart';
+import '../../models/pago_nuevo.dart';
 import '../../utils/formato.dart';
+import '../comun/envio.dart';
 import '../comun/hoja_formulario.dart';
 
 const _medios = {'EFECTIVO': 'Efectivo', 'TARJETA': 'Tarjeta', 'TRANSFERENCIA': 'Transferencia', 'OTRO': 'Otro'};
 
-/// Concilia el saldo de una cuenta con un movimiento auditado: cobro pendiente (saldo a favor del negocio) o
-/// devolución (saldo negativo, con motivo obligatorio). Sugiere el saldo como valor.
+/// Anotar un pago de la cuenta (sugiere lo que falta) o una devolución si se pagó de más. Solo queda registrado: la app
+/// no cobra. Se crea al abrir, así el requestId (evita duplicar si se reintenta) arranca nuevo. [onGuardar] lanza si falla.
 class PagoCuentaSheet extends StatefulWidget {
-  const PagoCuentaSheet({super.key, required this.menu, required this.cuenta});
+  const PagoCuentaSheet({super.key, required this.cuenta, required this.onGuardar});
 
-  final String menu;
   final CuentaMesa cuenta;
+  final Future<void> Function(PagoNuevo pago) onGuardar;
 
   @override
   State<PagoCuentaSheet> createState() => _PagoCuentaSheetState();
 }
 
-class _PagoCuentaSheetState extends State<PagoCuentaSheet> {
+class _PagoCuentaSheetState extends State<PagoCuentaSheet> with Envio {
   final _form = GlobalKey<FormState>();
   late final num _saldo = widget.cuenta.saldoPendiente;
-  late final bool _esAbono = _saldo >= 0;
-  late final _valor = TextEditingController(text: _saldo % 1 == 0 ? _saldo.abs().toInt().toString() : _saldo.abs().toString());
+  late final num _tope = _saldo.abs();
+  late final _valor = TextEditingController(text: _tope % 1 == 0 ? '${_tope.toInt()}' : '$_tope');
   final _motivo = TextEditingController();
   final _requestId = PedidoService.nuevoRequestId('pago');
   String _medio = 'EFECTIVO';
-  bool _guardando = false;
-  String? _error;
+
+  bool get _devolucion => _saldo < 0;
 
   @override
   void dispose() {
@@ -39,75 +39,45 @@ class _PagoCuentaSheetState extends State<PagoCuentaSheet> {
     super.dispose();
   }
 
-  Future<void> _guardar() async {
-    if (_guardando || !_form.currentState!.validate()) return;
-    setState(() {
-      _guardando = true;
-      _error = null;
-    });
-    try {
-      final motivo = _motivo.text.trim();
-      await PedidoService.crearMovimientoPagoCuenta(widget.menu, widget.cuenta.codigo,
-          tipo: _esAbono ? 'ABONO' : 'REVERSO',
+  void _guardar() {
+    if (!_form.currentState!.validate()) return;
+    final motivo = _motivo.text.trim();
+    enviar(() => widget.onGuardar(PagoNuevo(
+          requestId: _requestId,
+          devolucion: _devolucion,
           medio: _medio,
           valor: num.parse(_valor.text.trim()),
           motivo: motivo.isEmpty ? null : motivo,
-          requestId: _requestId);
-      if (mounted) Navigator.pop(context, true);
-    } catch (e) {
-      if (mounted) setState(() => _error = mensaje(e, 'No se pudo registrar el movimiento.'));
-    } finally {
-      if (mounted) setState(() => _guardando = false);
-    }
+        )));
   }
 
   @override
   Widget build(BuildContext context) => Form(
         key: _form,
         child: HojaFormulario(
-          titulo: _esAbono ? 'Registrar cobro pendiente' : 'Registrar devolución',
-          subtitulo: 'Saldo: ${precio(_saldo)}',
+          titulo: _devolucion ? 'Registrar devolución' : 'Registrar pago',
+          subtitulo: '${_devolucion ? 'Hay que devolver' : 'Falta por pagar'} ${precio(_tope)}',
           children: [
-            const Etiqueta('Medio'),
+            const Etiqueta('Valor'),
+            CampoPesos(
+              controller: _valor,
+              validator: (v) {
+                final n = num.tryParse((v ?? '').trim());
+                if (n == null || n <= 0) return 'Escribe un valor mayor que 0.';
+                return n > _tope ? 'No puede ser más de ${precio(_tope)}.' : null;
+              },
+            ),
+            const SizedBox(height: 8),
+            const Etiqueta('¿Cómo pagó?'),
             DropdownButtonFormField<String>(
               initialValue: _medio,
               decoration: decoracionCampo(),
               items: [for (final e in _medios.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
               onChanged: (v) => setState(() => _medio = v ?? _medio),
             ),
-            const SizedBox(height: 8),
-            const Etiqueta('Valor'),
-            TextFormField(
-              controller: _valor,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: decoracionCampo(prefijo: '\$ '),
-              validator: (v) {
-                final n = num.tryParse((v ?? '').trim());
-                if (n == null || n < 0.01) return 'Escribe un valor mayor que 0.';
-                if (n > _saldo.abs()) return 'No puede superar el saldo (${precio(_saldo.abs())}).';
-                return null;
-              },
-            ),
-            if (!_esAbono) ...[
-              const SizedBox(height: 8),
-              const Etiqueta('Motivo obligatorio de la devolución'),
-              TextFormField(
-                controller: _motivo,
-                minLines: 2,
-                maxLines: 4,
-                maxLength: 300,
-                decoration: decoracionCampo(),
-                validator: (v) => (v ?? '').trim().length < 5 ? 'El motivo debe tener al menos 5 caracteres.' : null,
-              ),
-            ],
-            if (_error != null) Text(_error!, style: const TextStyle(fontSize: 12, color: AppColors.kRed)),
-            const SizedBox(height: 12),
-            BotonGuardar(
-              texto: 'Registrar movimiento auditado',
-              guardando: _guardando,
-              onPressed: _guardar,
-              color: const Color(0xFF4F46E5),
-            ),
+            if (_devolucion) ...[const SizedBox(height: 8), CampoMotivo(controller: _motivo)],
+            avisoDeEnvio(),
+            BotonGuardar(texto: 'Guardar', guardando: enviando, onPressed: _guardar),
           ],
         ),
       );

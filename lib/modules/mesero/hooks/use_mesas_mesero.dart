@@ -4,15 +4,14 @@ import '../../../services/mesa_service.dart';
 import '../../../services/mis_menus_service.dart';
 import '../../dashboard/models/dashboard_models.dart';
 import '../../orders/hooks/pagina_cursor.dart' show mensaje;
-import '../models/mesa_mesero.dart';
+import '../../orders/models/mesa.dart';
 
-/// Las mesas del mesero y el resumen del menú (nombre y slug para tomar la orden) — equivale a useMesasMesero.js.
-/// Un fallo se muestra como error (antes React mostraba "Sin mesas configuradas").
+/// Las mesas que ve el mesero y el resumen del menú (nombre y slug para tomar la orden) — equivale a useMesasMesero.js.
 class UseMesasMesero extends ChangeNotifier {
   UseMesasMesero(this.menu);
 
   final String menu;
-  List<MesaMesero> mesas = const [];
+  List<Mesa> mesas = const [];
   MenuResumen? resumen;
   bool cargando = true;
   String? error;
@@ -25,7 +24,7 @@ class UseMesasMesero extends ChangeNotifier {
     // el resumen solo aporta nombre y slug: si falla, las mesas se ven igual
     final pedidoResumen = MisMenusService.getResumen(menu).then<MenuResumen?>((r) => r, onError: (Object _) => null);
     try {
-      mesas = (await MesaService.mesasMesero(menu)).map(MesaMesero.fromJson).toList();
+      mesas = (await MesaService.mesasMesero(menu)).map(Mesa.fromJson).toList();
       resumen = await pedidoResumen;
     } catch (e) {
       error = mensaje(e, 'No se pudieron cargar las mesas.');
@@ -38,7 +37,7 @@ class UseMesasMesero extends ChangeNotifier {
   /// Refresco en vivo, sin spinner.
   Future<void> recargar() async {
     try {
-      mesas = (await MesaService.mesasMesero(menu)).map(MesaMesero.fromJson).toList();
+      mesas = (await MesaService.mesasMesero(menu)).map(Mesa.fromJson).toList();
       error = null;
       _avisar();
     } catch (_) {

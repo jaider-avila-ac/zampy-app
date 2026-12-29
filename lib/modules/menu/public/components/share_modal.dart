@@ -4,6 +4,7 @@ import 'package:flutter/material.dart' hide MenuTheme;
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../../../shared/enlaces.dart';
 import '../models/public_menu_model.dart';
 
 // Equivalente a src/modules/menu/public/components/ShareModal.jsx
@@ -35,7 +36,7 @@ class _ShareModalState extends State<ShareModal> {
   // La clave para capturar el widget QR como imagen
   final _qrKey = GlobalKey();
 
-  String get _shareUrl => 'https://app.zammpy.com/${widget.slug}';
+  String get _shareUrl => enlaceMenu(widget.slug);
 
   Future<void> _copyLink() async {
     await Clipboard.setData(ClipboardData(text: _shareUrl));

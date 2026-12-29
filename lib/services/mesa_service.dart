@@ -1,3 +1,4 @@
+import '../modules/orders/models/pago_nuevo.dart';
 import 'api_client.dart';
 
 // Equivalente a src/services/mesaService.js (parte del dueño/editor). Las mesas y las cuentas viajan por su código.
@@ -23,6 +24,10 @@ class MesaService {
   static Future<Map<String, dynamic>> cambiarActivo(String menu, String mesa, bool activo) async =>
       _map(await ApiClient.instance.patch('${_base(menu)}/$mesa/activo', body: {'activo': activo}));
 
+  /// El QR impreso deja de servir; la mesa vuelve con el nuevo.
+  static Future<Map<String, dynamic>> cambiarQr(String menu, String mesa) async =>
+      _map(await ApiClient.instance.post('${_base(menu)}/$mesa/qr'));
+
   static Future<void> eliminar(String menu, String mesa) async {
     await ApiClient.instance.delete('${_base(menu)}/$mesa');
   }
@@ -44,6 +49,29 @@ class MesaService {
   static Future<List<Map<String, dynamic>>> mesasMesero(String menu) async {
     final data = await ApiClient.instance.get('${_mesero(menu)}/mesas');
     return data is List ? data.map(_map).toList() : const [];
+  }
+
+  // El QR de la mesa: [cupo] = cuántas personas lo pueden usar; sin él, la capacidad de la mesa.
+  static Future<void> activarQr(String menu, String mesa, {int? cupo}) async {
+    await ApiClient.instance.post('${_mesero(menu)}/mesas/$mesa/qr/activar', body: {'cupo': cupo});
+  }
+
+  static Future<void> bloquearQr(String menu, String mesa) async {
+    await ApiClient.instance.post('${_mesero(menu)}/mesas/$mesa/qr/bloquear');
+  }
+
+  static Future<void> cambiarCupo(String menu, String mesa, int cupo) async {
+    await ApiClient.instance.patch('${_mesero(menu)}/mesas/$mesa/qr/cupo', body: {'cupo': cupo});
+  }
+
+  /// Quiénes están pidiendo desde su celular: [{ codigo, nombre, registrada, entroEn }]
+  static Future<List<Map<String, dynamic>>> personasDeMesa(String menu, String mesa) async {
+    final data = await ApiClient.instance.get('${_mesero(menu)}/mesas/$mesa/qr/personas');
+    return data is List ? data.map(_map).toList() : const [];
+  }
+
+  static Future<void> retirarPersona(String menu, String mesa, String persona) async {
+    await ApiClient.instance.delete('${_mesero(menu)}/mesas/$mesa/qr/personas/$persona');
   }
 
   /// Las cuentas abiertas de la mesa (varias si se dividió), con sus rondas.
@@ -69,10 +97,8 @@ class MesaService {
     await ApiClient.instance.patch('${_mesero(menu)}/rondas/$ronda/estado', body: {'estado': estado});
   }
 
-  static Future<void> registrarAbono(String menu, String mesa, String cuenta,
-      {required String requestId, required String medio, required num valor}) async {
-    await ApiClient.instance.post('${_mesero(menu)}/mesas/$mesa/cuentas/$cuenta/pagos',
-        body: {'requestId': requestId, 'tipo': 'ABONO', 'medio': medio, 'valor': valor});
+  static Future<void> registrarPago(String menu, String mesa, String cuenta, PagoNuevo pago) async {
+    await ApiClient.instance.post('${_mesero(menu)}/mesas/$mesa/cuentas/$cuenta/pagos', body: pago.toJson());
   }
 
   /// { rondas, totalRondas, cancelados, totalVendido, totalCobrado }

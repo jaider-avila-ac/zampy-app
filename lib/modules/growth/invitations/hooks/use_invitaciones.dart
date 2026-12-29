@@ -2,11 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../services/app_cache.dart';
 import '../../../../services/invitacion_service.dart';
+import '../../../../shared/enlaces.dart';
 
 // Equivalente a src/modules/growth/invitations/hooks/useInvitaciones.js. Las invitaciones son de un menú:
 // el enlace es del menú y cada invitación completada suma a los logros de ese menú.
-
-const _appBase  = 'https://app.zammpy.com';
 
 class UseInvitaciones extends ChangeNotifier {
   UseInvitaciones(this.menuCodigo);
@@ -29,7 +28,7 @@ class UseInvitaciones extends ChangeNotifier {
 
   String get enlace {
     final codigo = _estado?['codigoInv'] as String?;
-    return codigo != null ? '$_appBase/invite/$codigo' : '';
+    return codigo != null ? '$kWebBase/invite/$codigo' : '';
   }
 
   Future<void> load() async {

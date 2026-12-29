@@ -1,19 +1,30 @@
-import 'pedido_negocio.dart' show toNum;
+import '../utils/estado_pedido.dart' show estadoAbierto;
+import 'pedido_negocio.dart' show textoONulo, toNum;
 
 // Una cuenta (orden) de mesa: sus rondas, los ajustes auditados y los movimientos de pago. Viaja por su código y el
 // de su mesa.
 
-String? _texto(dynamic v) {
-  final s = v?.toString().trim();
-  return s == null || s.isEmpty ? null : s;
-}
-
 List<Map<String, dynamic>> _lista(dynamic v) =>
     v is List ? v.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList() : const [];
 
-class ItemRonda {
-  const ItemRonda({required this.cantidad, required this.nombre, this.precioUnit = 0, this.detalle, this.nota});
+/// Envía un pedido nuevo a la cuenta que se está viendo. Lanza si falla.
+typedef EnviarItems = Future<void> Function(String requestId, List<Map<String, dynamic>> items);
 
+class ItemRonda {
+  const ItemRonda({
+    this.codigo = '',
+    required this.cantidad,
+    required this.nombre,
+    this.prodCodigo,
+    this.adicionDe,
+    this.precioUnit = 0,
+    this.detalle,
+    this.nota,
+  });
+
+  final String codigo;
+  final String? prodCodigo;
+  final String? adicionDe; // código del plato al que se le agregó
   final int cantidad;
   final String nombre;
   final num precioUnit;
@@ -21,11 +32,14 @@ class ItemRonda {
   final String? nota;
 
   factory ItemRonda.fromJson(Map<String, dynamic> j) => ItemRonda(
+        codigo: '${j['codigo'] ?? ''}',
+        prodCodigo: textoONulo(j['prodCodigo']),
+        adicionDe: textoONulo(j['adicionDe']),
         cantidad: toNum(j['cantidad'] ?? 1).toInt(),
-        nombre: _texto(j['prodNombre']) ?? '—',
+        nombre: textoONulo(j['prodNombre']) ?? '—',
         precioUnit: toNum(j['precioUnit']),
-        detalle: _texto(j['detalle']),
-        nota: _texto(j['nota']),
+        detalle: textoONulo(j['detalle']),
+        nota: textoONulo(j['nota']),
       );
 }
 
@@ -35,30 +49,33 @@ class RondaCuenta {
     required this.estado,
     required this.total,
     this.nota,
+    this.persona,
     this.items = const [],
     this.creadoEn,
     this.mesaNombre,
   });
 
   final String codigo;
-  final String estado; // pendiente | en_proceso | entregado | cancelado
+  final String estado; // pendiente | en_proceso | listo | entregado | cancelado
+  final String? persona; // quien lo pidió desde su celular
   final num total;
   final String? nota;
   final List<ItemRonda> items;
   final DateTime? creadoEn;
   final String? mesaNombre; // solo en el historial del mesero
 
-  /// Todavía se puede avanzar o cancelar.
-  bool get activa => estado == 'pendiente' || estado == 'en_proceso';
+  /// Falta entregarla o cancelarla.
+  bool get abierta => estadoAbierto(estado);
 
   factory RondaCuenta.fromJson(Map<String, dynamic> j) => RondaCuenta(
         codigo: '${j['codigo'] ?? j['id'] ?? ''}',
         estado: '${j['estado'] ?? ''}',
         total: toNum(j['total']),
-        nota: _texto(j['nota']),
+        nota: textoONulo(j['nota']),
+        persona: textoONulo(j['persona']),
         items: _lista(j['items']).map(ItemRonda.fromJson).toList(),
         creadoEn: DateTime.tryParse('${j['creadoEn'] ?? ''}'),
-        mesaNombre: _texto(j['mesaNombre']),
+        mesaNombre: textoONulo(j['mesaNombre']),
       );
 }
 
@@ -74,8 +91,8 @@ class AjusteCuenta {
   factory AjusteCuenta.fromJson(Map<String, dynamic> j) => AjusteCuenta(
         esCargo: j['tipo'] == 'CARGO',
         valor: toNum(j['valor']),
-        motivo: _texto(j['motivo']) ?? '',
-        actor: _texto(j['actorNombre']),
+        motivo: textoONulo(j['motivo']) ?? '',
+        actor: textoONulo(j['actorNombre']),
       );
 }
 
@@ -92,7 +109,7 @@ class PagoCuenta {
         esAbono: j['tipo'] == 'ABONO',
         medio: '${j['medio'] ?? ''}',
         valor: toNum(j['valor']),
-        actor: _texto(j['actorNombre']),
+        actor: textoONulo(j['actorNombre']),
       );
 }
 
@@ -101,8 +118,11 @@ class CuentaMesa {
     required this.codigo,
     required this.mesaCodigo,
     required this.mesaNombre,
+    this.abierta = false,
     required this.total,
-    required this.totalEnCurso,
+    this.totalEnCurso = 0,
+    this.totalAjustes = 0,
+    this.qrDePuntos = false,
     required this.saldoPendiente,
     this.totalPagado = 0,
     this.referencia,
@@ -121,26 +141,36 @@ class CuentaMesa {
   final String? meseroNombre;
   final DateTime? abiertaEn;
   final DateTime? cerradaEn;
-  final num total;
-  final num totalEnCurso;
+  final bool abierta;
+  final num total; // lo entregado, con sus correcciones
+  final num totalEnCurso; // también lo que aún no se ha servido, sin correcciones
+  final num totalAjustes;
+  final bool qrDePuntos; // el cliente todavía puede sumar los puntos de esta cuenta
   final num saldoPendiente;
   final num totalPagado;
   final List<RondaCuenta> rondas;
   final List<AjusteCuenta> ajustes;
   final List<PagoCuenta> pagos;
 
-  bool get conSaldo => saldoPendiente != 0;
+  /// Lo que vale la cuenta. Mientras está abierta cuenta también lo que aún no se ha servido.
+  num get valor => abierta ? totalEnCurso + totalAjustes : total;
+
+  /// Lo que falta por pagar; negativo si se pagó de más.
+  num get falta => valor - totalPagado;
 
   factory CuentaMesa.fromJson(Map<String, dynamic> j) => CuentaMesa(
         codigo: '${j['codigo'] ?? j['id'] ?? ''}',
         mesaCodigo: '${j['mesaCodigo'] ?? j['mesaId'] ?? ''}',
-        mesaNombre: _texto(j['mesaNombre']) ?? 'Mesa',
-        referencia: _texto(j['referencia']),
-        meseroNombre: _texto(j['meseroNombre']),
+        mesaNombre: textoONulo(j['mesaNombre']) ?? 'Mesa',
+        referencia: textoONulo(j['referencia']),
+        meseroNombre: textoONulo(j['meseroNombre']),
         abiertaEn: DateTime.tryParse('${j['abiertaEn'] ?? ''}'),
         cerradaEn: DateTime.tryParse('${j['cerradaEn'] ?? ''}'),
+        abierta: j['estado'] == 'abierta',
         total: toNum(j['total']),
         totalEnCurso: toNum(j['totalEnCurso']),
+        totalAjustes: toNum(j['totalAjustes']),
+        qrDePuntos: j['qrDePuntos'] == true,
         saldoPendiente: toNum(j['saldoPendiente']),
         totalPagado: toNum(j['totalPagado']),
         rondas: _lista(j['rondas']).map(RondaCuenta.fromJson).toList(),
@@ -157,5 +187,5 @@ class VentaMesero {
   final num total;
 
   factory VentaMesero.fromJson(Map<String, dynamic> j) =>
-      VentaMesero('${j['meseroCodigo'] ?? ''}', _texto(j['meseroNombre']) ?? 'Mesero', toNum(j['total']));
+      VentaMesero('${j['meseroCodigo'] ?? ''}', textoONulo(j['meseroNombre']) ?? 'Mesero', toNum(j['total']));
 }
