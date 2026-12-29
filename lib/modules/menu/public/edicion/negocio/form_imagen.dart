@@ -53,10 +53,11 @@ class _FormImagenState extends State<FormImagen> with GuardarSeccion {
   }
 
   Future<void> _guardar() => guardar(
-        () async {
-          final url = await ImageUploadService.upload(_nueva!, 'menus/${widget.menuCodigo}/${_imagen.carpeta}');
-          await LiveEditorService.saveSection(widget.menuCodigo, widget.seccion, {_imagen.campo: url});
-        },
+        () => ImageUploadService.guardarConUna(
+          _nueva!,
+          'menus/${widget.menuCodigo}/${_imagen.carpeta}',
+          (url) => LiveEditorService.saveSection(widget.menuCodigo, widget.seccion, {_imagen.campo: url}),
+        ),
         onListo: widget.onListo,
       );
 

@@ -39,6 +39,40 @@ class ImageUploadService {
     return url;
   }
 
+  /// Guarda algo que lleva imágenes: sube las nuevas y llama a guardar con las urls, en el mismo orden. Si una no sube o
+  /// el servidor rechaza el guardado, borra las que se acababan de subir. Con un corte de conexión o un fallo del
+  /// servidor al guardar no las borra: pudo haberse guardado. Cada imagen trae su url (ya guardada) o su archivo.
+  static Future<void> guardarCon(
+    List<({String? url, File? archivo})> imagenes,
+    String carpeta,
+    Future<void> Function(List<String> urls) guardar,
+  ) async {
+    final nuevas = <String>[];
+    Future<void> borrarNuevas() => Future.wait(nuevas.map(delete));
+
+    final urls = <String>[];
+    try {
+      for (final i in imagenes) {
+        final archivo = i.archivo;
+        if (archivo != null) nuevas.add(await upload(archivo, carpeta));
+        urls.add(archivo != null ? nuevas.last : i.url!);
+      }
+    } catch (_) {
+      await borrarNuevas();
+      rethrow;
+    }
+    try {
+      await guardar(urls);
+    } on ApiException catch (e) {
+      if (e.status case final s? when s >= 400 && s < 500) await borrarNuevas();
+      rethrow;
+    }
+  }
+
+  /// Lo mismo con una sola imagen nueva.
+  static Future<void> guardarConUna(File archivo, String carpeta, Future<void> Function(String url) guardar) =>
+      guardarCon([(url: null, archivo: archivo)], carpeta, (urls) => guardar(urls.first));
+
   static Future<void> delete(String url) async {
     try {
       final token = ApiClient.instance.token;

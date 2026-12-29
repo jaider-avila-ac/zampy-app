@@ -219,14 +219,16 @@ class _InfoMenuFormState extends State<InfoMenuForm> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final url = await LiveEditorService.upload(
-        widget.menu.codigo,
-        tipo,
+      final esLogo = tipo == 'logo';
+      await ImageUploadService.guardarConUna(
         file,
+        'menus/${widget.menu.codigo}/$tipo',
+        (url) => LiveEditorService.saveSection(
+          widget.menu.codigo,
+          esLogo ? 'logo' : 'portada',
+          {esLogo ? 'logoUrl' : 'bannerUrl': url},
+        ),
       );
-      final section = tipo == 'logo' ? 'logo' : 'portada';
-      final body = tipo == 'logo' ? {'logoUrl': url} : {'bannerUrl': url};
-      await LiveEditorService.saveSection(widget.menu.codigo, section, body);
       await widget.onChanged();
       if (mounted) _snack('Imagen actualizada.');
     } catch (e) {
@@ -255,19 +257,19 @@ class _InfoMenuFormState extends State<InfoMenuForm> {
     if (picked.isEmpty || !mounted) return;
     setState(() => _busy = true);
     try {
-      final urls = <String>[];
-      for (final x in picked.take(6)) {
-        final file = File(x.path);
-        if (ImageUploadService.validate(file) != null) continue;
-        urls.add(
-          await LiveEditorService.upload(widget.menu.codigo, 'galeria', file),
-        );
-      }
-      if (urls.isEmpty) throw Exception('No se pudo subir ninguna imagen.');
-      _galeria = [..._galeria, ...urls];
-      await LiveEditorService.saveSection(widget.menu.codigo, 'galeria', {
-        'galeria': _galeria,
-      });
+      final nuevas = picked.take(6).map((x) => File(x.path)).where((f) => ImageUploadService.validate(f) == null);
+      if (nuevas.isEmpty) throw Exception('Ninguna de las imágenes se puede subir.');
+      await ImageUploadService.guardarCon(
+        [
+          for (final url in _galeria) (url: url, archivo: null),
+          for (final archivo in nuevas) (url: null, archivo: archivo),
+        ],
+        'menus/${widget.menu.codigo}/galeria',
+        (urls) async {
+          await LiveEditorService.saveSection(widget.menu.codigo, 'galeria', {'galeria': urls});
+          _galeria = urls;
+        },
+      );
       await widget.onChanged();
       if (mounted) _snack('Galería actualizada.');
     } catch (e) {

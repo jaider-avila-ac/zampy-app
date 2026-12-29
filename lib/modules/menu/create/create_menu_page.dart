@@ -249,30 +249,27 @@ class _CreateMenuPageState extends State<CreateMenuPage> {
 
     if (_logo != null) {
       if (mounted) setState(() => _savingStatus = 'Subiendo logo…');
-      String? logoUrl;
       try {
-        logoUrl = await ImageUploadService.upload(_logo!, 'menus/$codigo/logo');
-        await MenuEditorService.seccion(codigo, 'logo', {'logoUrl': logoUrl});
+        await ImageUploadService.guardarConUna(
+          _logo!,
+          'menus/$codigo/logo',
+          (url) => MenuEditorService.seccion(codigo, 'logo', {'logoUrl': url}),
+        );
       } catch (_) {
         imageFailed = true;
-        if (logoUrl != null) await ImageUploadService.delete(logoUrl);
       }
     }
 
     if (_banner != null) {
       if (mounted) setState(() => _savingStatus = 'Subiendo portada…');
-      String? bannerUrl;
       try {
-        bannerUrl = await ImageUploadService.upload(
+        await ImageUploadService.guardarConUna(
           _banner!,
           'menus/$codigo/banner',
+          (url) => MenuEditorService.seccion(codigo, 'portada', {'bannerUrl': url}),
         );
-        await MenuEditorService.seccion(codigo, 'portada', {
-          'bannerUrl': bannerUrl,
-        });
       } catch (_) {
         imageFailed = true;
-        if (bannerUrl != null) await ImageUploadService.delete(bannerUrl);
       }
     }
 

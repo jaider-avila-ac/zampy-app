@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../../../services/api_client.dart';
 import '../../../../../services/image_upload_service.dart';
 import '../../../../../shared/app_colors.dart';
 import 'ajustar_foto.dart';
@@ -19,18 +18,9 @@ class FotoElegida {
 
   bool get vacia => archivo == null && (url == null || url!.isEmpty);
 
-  /// Llama a guardar con la url final (sube antes la foto si es nueva). Si el servidor rechaza el guardado, borra la que
-  /// se acababa de subir. Con un corte de conexión o un fallo del servidor no la borra: pudo haberse guardado.
-  Future<void> guardarCon(String carpeta, Future<void> Function(String? url) guardar) async {
-    if (archivo == null) return guardar(url);
-    final nueva = await ImageUploadService.upload(archivo!, carpeta);
-    try {
-      await guardar(nueva);
-    } on ApiException catch (e) {
-      if (e.status case final s? when s >= 400 && s < 500) await ImageUploadService.delete(nueva);
-      rethrow;
-    }
-  }
+  /// Llama a guardar con la url final; si la foto es nueva la sube antes (ver ImageUploadService.guardarCon).
+  Future<void> guardarCon(String carpeta, Future<void> Function(String? url) guardar) =>
+      archivo == null ? guardar(url) : ImageUploadService.guardarConUna(archivo!, carpeta, guardar);
 }
 
 /// Sin foto, el botón para subirla; con foto, ajustar qué parte se ve en la tarjeta, cambiarla o quitarla.

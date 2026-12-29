@@ -115,11 +115,11 @@ class InformacionNegocio extends ChangeNotifier {
       await seccion('identidad', {'name': valor('name'), 'slogan': valor('slogan')});
     }
     if (_galeriaCambio) {
-      final urls = [
-        for (final f in galeria)
-          f.url ?? await ImageUploadService.upload(f.archivo!, 'menus/$menuCodigo/galeria'),
-      ];
-      await seccion('galeria', {'galeria': urls});
+      await ImageUploadService.guardarCon(
+        [for (final f in galeria) (url: f.url, archivo: f.archivo)],
+        'menus/$menuCodigo/galeria',
+        (urls) => seccion('galeria', {'galeria': urls}),
+      );
     }
     if (_cambio(['phone', 'whatsapp', 'email'])) {
       await seccion('contacto', {'phone': valor('phone'), 'whatsapp': valor('whatsapp'), 'email': valor('email')});

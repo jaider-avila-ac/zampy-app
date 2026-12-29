@@ -14,6 +14,7 @@ import 'package:zammpy_app/modules/menu/public/edicion/producto/foto_producto.da
 import 'package:zammpy_app/modules/menu/public/models/public_menu_model.dart';
 import 'package:zammpy_app/modules/subscription/utils/cupo_productos.dart';
 import 'package:zammpy_app/services/api_client.dart';
+import 'package:zammpy_app/services/image_upload_service.dart';
 
 PublicMenuData _menu({required int conFoto, int soloTexto = 0}) => PublicMenuData.fromRoot({
       'codigo': 'M1',
@@ -130,6 +131,28 @@ void main() {
       for (final e in [null, const ApiException('sin conexión'), const ApiException('falló', status: 500)]) {
         expect(await pedidos(e), ['POST']);
       }
+    });
+
+    test('galería: si una no sube, se borran las que ya subieron y no se guarda; las de antes quedan', () async {
+      final hechos = <String>[];
+      var subidas = 0;
+      await http.runWithClient(
+        () => expectLater(
+          ImageUploadService.guardarCon(
+            [(url: 'https://img/vieja', archivo: null), (url: null, archivo: foto.archivo), (url: null, archivo: foto.archivo)],
+            'menus/M1/galeria',
+            (_) async => fail('no debía guardar'),
+          ),
+          throwsA(isA<ApiException>()),
+        ),
+        () => MockClient((r) async {
+          hechos.add('${r.method} ${r.url.queryParameters['url'] ?? ''}'.trim());
+          return r.method == 'POST' && ++subidas == 2
+              ? http.Response('{"message":"muy pesada"}', 400)
+              : http.Response('{"url":"https://img/1"}', 200);
+        }),
+      );
+      expect(hechos, ['POST', 'POST', 'DELETE https://img/1']);
     });
   });
 }

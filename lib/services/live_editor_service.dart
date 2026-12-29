@@ -1,7 +1,5 @@
-import 'dart:io';
 
 import '../../../services/api_client.dart';
-import '../../../services/image_upload_service.dart';
 import '../../../services/menu_editor_service.dart';
 import '../modules/menu/editor/live/editor_models.dart';
 
@@ -34,9 +32,6 @@ class LiveEditorService {
       body: horario,
     );
   }
-
-  static Future<String> upload(String codigo, String tipo, File file) =>
-      ImageUploadService.upload(file, 'menus/$codigo/$tipo');
 
   static Future<LiveCategory> createCategory(
     String codigo,
