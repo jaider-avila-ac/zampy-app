@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'api_client.dart';
 
 // Equivalente a src/services/suscripcionService.js en React.
@@ -30,9 +28,6 @@ class SuscripcionService {
   SuscripcionService._();
 
   static final _api = ApiClient.instance;
-
-  /// La imagen del comprobante de un pago propio, con el comprovanteUrl que trae el pago.
-  static Future<Uint8List> getComprobante(String url) => _api.archivo(Uri.parse(url).path);
 
   /// Precio actual y planes activos (no requiere sesión).
   static Future<Map<String, dynamic>> getPrecio() async =>

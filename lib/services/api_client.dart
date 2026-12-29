@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -80,33 +79,12 @@ class ApiClient {
     bool auth = true,
     Future<void> Function(Map<String, String> encabezados)? alResponder,
   }) async {
-    final response = await _enviarConSesion(
-      method,
-      path,
-      body: body,
-      query: query,
-      extraHeaders: headers,
-      auth: auth,
-    );
-    await alResponder?.call(response.headers);
-    return _decode(response);
-  }
-
-  /// Envía y, si la sesión venció, la renueva y repite una vez.
-  Future<http.Response> _enviarConSesion(
-    String method,
-    String path, {
-    Object? body,
-    Map<String, String>? query,
-    Map<String, String>? extraHeaders,
-    bool auth = true,
-  }) async {
     var response = await _send(
       method,
       path,
       body: body,
       query: query,
-      extraHeaders: extraHeaders,
+      extraHeaders: headers,
       auth: auth,
     );
 
@@ -118,7 +96,7 @@ class ApiClient {
           path,
           body: body,
           query: query,
-          extraHeaders: extraHeaders,
+          extraHeaders: headers,
           auth: auth,
         );
       } else {
@@ -126,14 +104,8 @@ class ApiClient {
       }
     }
 
-    return response;
-  }
-
-  /// Un archivo privado (como el comprobante de un pago), con la sesión puesta.
-  Future<Uint8List> archivo(String path) async {
-    final response = await _enviarConSesion('GET', path);
-    if (response.statusCode != 200) _decode(response);
-    return response.bodyBytes;
+    await alResponder?.call(response.headers);
+    return _decode(response);
   }
 
   Future<http.Response> _send(

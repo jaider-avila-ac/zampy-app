@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../context/auth_context.dart';
+import '../../shared/app_colors.dart';
 
 // Equivalente a src/components/layout/AvisoUbicacion.jsx en React.
-// Aviso para quien aún no tiene municipio (p. ej. entró con Google): lo completa en su perfil.
+// Aviso para quien aún no tiene municipio (p. ej. entró con Google): lo completa en su perfil o lo cierra,
+// y cerrado no vuelve a salirle a esa cuenta en este teléfono.
 // Se muestra sobre las páginas del DashboardLayout (Explorar y la app privada).
 
 bool _muestraAviso(String path) {
@@ -39,10 +42,35 @@ class _AvisoUbicacionState extends State<AvisoUbicacion> {
     widget.router.routerDelegate,
   ]);
 
+  static const _storage = FlutterSecureStorage(aOptions: AndroidOptions(encryptedSharedPreferences: true));
+  static const _clave = 'aviso_ubicacion_cerrado';
+
+  bool _leido = false; // hasta saber si lo cerró no se muestra, para que no parpadee al abrir
+  String? _cerradoPor;
+
+  String? get _cuenta => widget.auth.user?['email'] as String?;
+
   @override
   void initState() {
     super.initState();
     _fuentes.addListener(_cambio);
+    _leer();
+  }
+
+  Future<void> _leer() async {
+    try {
+      _cerradoPor = await _storage.read(key: _clave);
+    } catch (_) {
+      // sin almacenamiento: el aviso sale y cerrarlo vale hasta volver a abrir la app
+    }
+    if (mounted) setState(() => _leido = true);
+  }
+
+  Future<void> _cerrar() async {
+    setState(() => _cerradoPor = _cuenta);
+    try {
+      await _storage.write(key: _clave, value: _cuenta);
+    } catch (_) {}
   }
 
   @override
@@ -70,38 +98,39 @@ class _AvisoUbicacionState extends State<AvisoUbicacion> {
     if (router.routerDelegate.currentConfiguration.isEmpty) return child;
     // Ruta superior (incluye las abiertas con push, p. ej. /perfil).
     final path = router.state.matchedLocation;
-    if (!auth.isLoggedIn || !auth.requiereUbicacion || !_muestraAviso(path)) {
+    final cerrado = !_leido || (_cuenta != null && _cerradoPor == _cuenta);
+    if (cerrado || !auth.isLoggedIn || !auth.requiereUbicacion || !_muestraAviso(path)) {
       return child;
     }
     return Column(
       children: [
         Material(
-          color: const Color(0xFFFFFBEB),
+          color: Colors.white,
           child: SafeArea(
             bottom: false,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: const EdgeInsets.only(left: 16, right: 4),
               decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: Color(0xFFFDE68A))),
+                border: Border(bottom: BorderSide(color: AppColors.kCardBorder)),
               ),
               child: Row(
                 children: [
                   const Icon(
                     Icons.location_on_outlined,
                     size: 15,
-                    color: Color(0xFF92400E),
+                    color: AppColors.kBlue,
                   ),
                   const SizedBox(width: 8),
                   const Expanded(
                     child: Text(
                       'Agrega tu municipio para ver lugares y promociones cerca de ti.',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF92400E)),
+                      style: TextStyle(fontSize: 12, color: AppColors.kTextPrimary),
                     ),
                   ),
                   TextButton(
                     onPressed: () => router.push('/perfil'),
                     style: TextButton.styleFrom(
-                      foregroundColor: const Color(0xFF92400E),
+                      foregroundColor: AppColors.kBlue,
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       minimumSize: const Size(0, 32),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -114,6 +143,10 @@ class _AvisoUbicacionState extends State<AvisoUbicacion> {
                         decoration: TextDecoration.underline,
                       ),
                     ),
+                  ),
+                  IconButton(
+                    onPressed: _cerrar,
+                    icon: const Icon(Icons.close, size: 18, color: AppColors.kTextSecondary, semanticLabel: 'Cerrar aviso'),
                   ),
                 ],
               ),

@@ -53,6 +53,27 @@ void main() {
     expect(find.text(_texto), findsNothing);
   });
 
+  testWidgets('la X lo cierra y no vuelve a salirle a esa cuenta', (tester) async {
+    Future<AuthContext> cuenta(String email) async {
+      final auth = AuthContext();
+      await auth.login({'token': 't', 'email': email, 'requiereUbicacion': true});
+      return auth;
+    }
+
+    await _montar(tester, await cuenta('a@b.co'));
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    expect(find.text(_texto), findsNothing);
+
+    await tester.pumpWidget(const SizedBox()); // se cierra la app y se vuelve a abrir
+    await _montar(tester, await cuenta('a@b.co'));
+    expect(find.text(_texto), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await _montar(tester, await cuenta('otra@b.co'));
+    expect(find.text(_texto), findsOneWidget);
+  });
+
   testWidgets('no aparece sin sesión', (tester) async {
     await _montar(tester, AuthContext());
     expect(find.text(_texto), findsNothing);

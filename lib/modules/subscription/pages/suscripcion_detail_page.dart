@@ -6,7 +6,6 @@ import '../../../context/notificacion_context.dart';
 import '../../../services/suscripcion_service.dart';
 import '../../../shared/app_colors.dart';
 import '../components/auto_charge_section.dart';
-import '../components/comprobante_pago.dart';
 import '../utils/sus_format.dart';
 import '../../../shared/responsive.dart';
 
@@ -111,7 +110,6 @@ class _SuscripcionDetailPageState extends State<SuscripcionDetailPage> {
   String _error = '';
   bool _canceling = false;
   bool _expandAutoCharge = false;
-  String? _comprobanteAbierto;
   int _ultimoAviso = 0;
   final _autoChargeKey = GlobalKey();
 
@@ -570,15 +568,7 @@ class _SuscripcionDetailPageState extends State<SuscripcionDetailPage> {
           ),
           const SizedBox(height: 12),
           for (final p in pagos) ...[
-            _PagoTile(
-              pago: p,
-              expanded: _comprobanteAbierto == p['id'],
-              onToggle: () => setState(
-                () => _comprobanteAbierto = _comprobanteAbierto == p['id']
-                    ? null
-                    : p['id'] as String?,
-              ),
-            ),
+            _PagoTile(p),
             const SizedBox(height: 8),
           ],
         ],
@@ -588,14 +578,8 @@ class _SuscripcionDetailPageState extends State<SuscripcionDetailPage> {
 }
 
 class _PagoTile extends StatelessWidget {
-  const _PagoTile({
-    required this.pago,
-    required this.expanded,
-    required this.onToggle,
-  });
+  const _PagoTile(this.pago);
   final Map<String, dynamic> pago;
-  final bool expanded;
-  final VoidCallback onToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -604,9 +588,6 @@ class _PagoTile extends StatelessWidget {
         _pagoCfg[estado] ??
         (estado, const Color(0xFF475569), const Color(0xFFF1F5F9));
     final metodo = pago['metodo'] as String?;
-    final comprobante = pago['comprovanteUrl'] as String?;
-    final tieneComprobante =
-        estado == 'APPROVED' && comprobante != null && comprobante.isNotEmpty;
     final inicio = pago['periodoInicio'] as String?;
     final fin = pago['periodoFin'] as String?;
     final motivo = pago['motivoRechazo'] as String?;
@@ -689,31 +670,9 @@ class _PagoTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (tieneComprobante)
-                  IconButton(
-                    tooltip: expanded
-                        ? 'Ocultar comprobante'
-                        : 'Ver comprobante',
-                    onPressed: onToggle,
-                    icon: Icon(
-                      expanded
-                          ? Icons.expand_less
-                          : Icons.receipt_long_outlined,
-                      size: 18,
-                      color: AppColors.kTextMuted,
-                    ),
-                  ),
               ],
             ),
           ),
-          if (expanded && tieneComprobante)
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),
-              ),
-              child: ComprobantePago(comprobante),
-            ),
         ],
       ),
     );
