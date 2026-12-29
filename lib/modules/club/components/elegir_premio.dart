@@ -61,7 +61,6 @@ class ElegirPremio extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 8),
             child: Semantics(
               container: true,
-              button: true,
               checked: elegido == p.codigo,
               child: InkWell(
                 onTap: () => onElegir(elegido == p.codigo ? null : p.codigo),

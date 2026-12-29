@@ -238,7 +238,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Nota: Sin cebolla'), findsOneWidget);
       expect(find.text('Cargo · Faltó un jugo'), findsOneWidget);
-      expect(find.text('Abono · EFECTIVO'), findsOneWidget);
+      expect(find.text('Abono · Efectivo'), findsOneWidget);
       expect(find.text('Conciliar saldo'), findsOneWidget);
       await tester.tap(find.text('Corregir valor'));
       expect(corregida, isTrue);

@@ -4,10 +4,9 @@ import '../../../../services/pedido_service.dart';
 import '../../models/cuenta_mesa.dart';
 import '../../models/pago_nuevo.dart';
 import '../../utils/formato.dart';
+import '../../utils/medios_pago.dart';
 import '../comun/envio.dart';
 import '../comun/hoja_formulario.dart';
-
-const _medios = {'EFECTIVO': 'Efectivo', 'TARJETA': 'Tarjeta', 'TRANSFERENCIA': 'Transferencia', 'OTRO': 'Otro'};
 
 /// Anotar un pago de la cuenta (sugiere lo que falta) o una devolución si se pagó de más. Solo queda registrado: la app
 /// no cobra. Se crea al abrir, así el requestId (evita duplicar si se reintenta) arranca nuevo. [onGuardar] lanza si falla.
@@ -72,7 +71,7 @@ class _PagoCuentaSheetState extends State<PagoCuentaSheet> with Envio {
             DropdownButtonFormField<String>(
               initialValue: _medio,
               decoration: decoracionCampo(),
-              items: [for (final e in _medios.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+              items: [for (final e in mediosPago.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
               onChanged: (v) => setState(() => _medio = v ?? _medio),
             ),
             if (_devolucion) ...[const SizedBox(height: 8), CampoMotivo(controller: _motivo)],

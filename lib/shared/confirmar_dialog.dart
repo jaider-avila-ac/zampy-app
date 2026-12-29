@@ -18,6 +18,8 @@ Future<bool> confirmar(BuildContext context, Confirmacion c, {String cancelar = 
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
+      backgroundColor: Colors.white,
+      constraints: const BoxConstraints(maxWidth: 440),
       title: Text(c.titulo, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
       content: Text(c.descripcion, style: const TextStyle(fontSize: 14, color: AppColors.kTextSecondary)),
       actions: [

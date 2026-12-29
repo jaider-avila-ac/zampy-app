@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../shared/app_colors.dart';
 import '../../models/cuenta_mesa.dart';
 import '../../utils/formato.dart';
+import '../../utils/medios_pago.dart';
 
 /// Lo que se le corrigió a una cuenta y lo que se ha pagado, con quién lo hizo. Nada si no hubo.
 class MovimientosCuenta extends StatelessWidget {
@@ -22,7 +23,7 @@ class MovimientosCuenta extends StatelessWidget {
           if (cuenta.pagos.isNotEmpty)
             _Grupo('Pagos', [
               for (final p in cuenta.pagos)
-                _Movimiento('${p.esAbono ? 'Abono' : 'Reverso'} · ${p.medio}', p.actor, suma: p.esAbono, valor: p.valor),
+                _Movimiento('${p.esAbono ? 'Abono' : 'Reverso'} · ${mediosPago[p.medio] ?? p.medio}', p.actor, suma: p.esAbono, valor: p.valor),
             ]),
         ],
       );
