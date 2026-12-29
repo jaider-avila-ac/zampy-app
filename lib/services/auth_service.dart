@@ -141,6 +141,18 @@ class AuthService {
     return _asMap(data);
   }
 
+  /// Anula en el servidor la sesión de ese [token]. Se intenta y ya: sin conexión no impide salir de la cuenta.
+  static Future<void> logout(String token) async {
+    try {
+      await ApiClient.instance.request(
+        'POST',
+        '/api/v1/auth/logout',
+        headers: {'Authorization': 'Bearer $token'},
+        auth: false,
+      );
+    } catch (_) {}
+  }
+
   // POST /api/v1/auth/google/token — login móvil con idToken de Google
   static Future<Map<String, dynamic>> loginWithGoogleToken(
     String idToken,

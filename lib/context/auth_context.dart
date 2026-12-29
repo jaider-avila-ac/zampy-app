@@ -111,7 +111,12 @@ class AuthContext extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> logout() => forceLogout();
+  /// Cierra la sesión también en el servidor: su token deja de servir. Sin conexión igual se sale de este teléfono.
+  Future<void> logout() async {
+    final cierre = _token == null ? null : AuthService.logout(_token!);
+    await forceLogout();
+    await cierre;
+  }
 
   Future<void> _persist() async {
     if (_token == null || _user == null) return;
