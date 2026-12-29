@@ -2,42 +2,19 @@ import 'package:flutter/material.dart' hide MenuTheme;
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../../../../components/ui/imagen_red.dart';
 import '../../../../context/auth_context.dart';
 import '../../../../context/likes_context.dart';
 import '../../../../services/auth_redirect.dart';
 import '../../../../services/interaccion_service.dart';
+import '../../../../shared/confirmar_dialog.dart';
+import '../../../orders/hooks/pagina_cursor.dart' show mensaje;
 import '../models/public_menu_model.dart';
+import '../models/review_model.dart';
+import 'hoja_menu.dart';
+import 'hoja_reporte.dart';
+import 'resena_card.dart';
 
 // Equivalente a src/modules/menu/public/components/ReviewsSection.jsx en React
-
-class ReviewModel {
-  final String id;
-  final String autorNombre;
-  final String? autorAvatar;
-  final String texto;
-  final String? tiempoRelativo;
-  final bool esPropia;
-
-  const ReviewModel({
-    required this.id,
-    required this.autorNombre,
-    required this.texto,
-    this.autorAvatar,
-    this.tiempoRelativo,
-    this.esPropia = false,
-  });
-
-  factory ReviewModel.fromJson(Map<String, dynamic> json) => ReviewModel(
-    id: json['id']?.toString() ?? UniqueKey().toString(),
-    autorNombre:
-        json['autorNombre'] as String? ?? json['autor'] as String? ?? 'Anónimo',
-    autorAvatar: json['autorAvatar'] as String?,
-    texto: json['texto'] as String? ?? '',
-    tiempoRelativo: json['tiempoRelativo'] as String?,
-    esPropia: json['esPropia'] as bool? ?? false,
-  );
-}
 
 String? _validateReview(String texto) {
   if (RegExp(
@@ -155,7 +132,8 @@ class _ReviewsSectionState extends State<ReviewsSection> {
           .map(ReviewModel.fromJson)
           .toList();
       _siguiente = page.siguiente;
-      _myReview = _reviews.any((r) => r.esPropia);
+      // la lista llega por páginas: si ya escribió una lo dice el backend
+      _myReview = encanta?['tengoResena'] as bool? ?? _reviews.any((r) => r.esPropia);
       _encantaTotal =
           (resumen?['meEncantas'] as num?)?.toInt() ?? widget.meEncantas;
       _meEncanta = encanta?['meEncanta'] as bool? ?? false;
@@ -266,6 +244,46 @@ class _ReviewsSectionState extends State<ReviewsSection> {
       }
     } finally {
       if (mounted) setState(() => _deletingReview = false);
+    }
+  }
+
+  /// [resena] null: se reporta el menú.
+  Future<void> _reportar([ReviewModel? resena]) async {
+    if (!context.read<AuthContext>().isLoggedIn) {
+      _showAuthModal();
+      return;
+    }
+    final enviado = await abrirHojaMenu<bool>(
+      context,
+      HojaReporte(theme: widget.theme, menuSlug: widget.menuSlug!, resena: resena?.id),
+    );
+    if (enviado == true) _showSnack('Reporte enviado. Lo vamos a revisar.');
+  }
+
+  Future<void> _bloquear(ReviewModel resena) async {
+    if (!context.read<AuthContext>().isLoggedIn) {
+      _showAuthModal();
+      return;
+    }
+    final aviso = Confirmacion(
+      '¿Bloquear a ${resena.autorNombre}?',
+      'No verás sus reseñas en ningún menú. No le avisamos, y puedes desbloquearla cuando quieras.',
+      'Bloquear',
+      peligro: true,
+    );
+    if (!await confirmar(context, aviso)) return;
+    await _cambiarBloqueo(() => InteraccionService.bloquearAutor(widget.menuSlug!, resena.id));
+  }
+
+  Future<void> _desbloquear(ReviewModel resena) =>
+      _cambiarBloqueo(() => InteraccionService.desbloquearAutor(widget.menuSlug!, resena.id));
+
+  Future<void> _cambiarBloqueo(Future<void> Function() cambio) async {
+    try {
+      await cambio();
+      if (mounted) await _loadData();
+    } catch (e) {
+      _showSnack(mensaje(e, 'No se pudo. Intenta de nuevo.'), isError: true);
     }
   }
 
@@ -657,7 +675,15 @@ class _ReviewsSectionState extends State<ReviewsSection> {
           else
             Column(
               children: reviews
-                  .map((rev) => _ReviewCard(review: rev, theme: t))
+                  .map(
+                    (rev) => ResenaCard(
+                      review: rev,
+                      theme: t,
+                      onReportar: _isDemo || rev.esPropia ? null : () => _reportar(rev),
+                      onBloquear: () => _bloquear(rev),
+                      onDesbloquear: () => _desbloquear(rev),
+                    ),
+                  )
                   .toList(),
             ),
           if (!_isDemo && _siguiente != null)
@@ -669,6 +695,22 @@ class _ReviewsSectionState extends State<ReviewsSection> {
                   style: TextStyle(
                     color: t.primary,
                     fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          if (puedeInteractuar && !isOwner)
+            Center(
+              child: TextButton.icon(
+                onPressed: _reportar,
+                icon: Icon(Icons.flag_outlined, size: 15, color: t.textMuted),
+                label: Text(
+                  'Reportar este menú',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: t.textMuted,
+                    decoration: TextDecoration.underline,
+                    decorationColor: t.textMuted,
                   ),
                 ),
               ),
@@ -820,104 +862,4 @@ class _ReviewFormState extends State<_ReviewForm> {
       ],
     );
   }
-}
-
-// ── Card de una reseña ────────────────────────────────────────────────────────
-class _ReviewCard extends StatelessWidget {
-  const _ReviewCard({required this.review, required this.theme});
-  final ReviewModel review;
-  final MenuTheme theme;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = theme;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: t.surface,
-        borderRadius: BorderRadius.circular(t.cardRadius),
-        border: Border.all(color: t.border),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Avatar
-          _Avatar(
-            nombre: review.autorNombre,
-            avatar: review.autorAvatar,
-            theme: t,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        review.autorNombre,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: t.text,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    Text(
-                      review.tiempoRelativo ?? 'hace unos días',
-                      style: TextStyle(fontSize: 11, color: t.textMuted),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  review.texto,
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.5,
-                    color: t.textMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Avatar extends StatelessWidget {
-  const _Avatar({required this.nombre, this.avatar, required this.theme});
-  final String nombre;
-  final String? avatar;
-  final MenuTheme theme;
-
-  @override
-  Widget build(BuildContext context) {
-    if (avatar != null && avatar!.isNotEmpty) {
-      return ClipOval(
-        child: ImagenRed(avatar!, ancho: 36, width: 36, height: 36, respaldo: _initials()),
-      );
-    }
-    return _initials();
-  }
-
-  Widget _initials() => Container(
-    width: 36,
-    height: 36,
-    decoration: BoxDecoration(color: theme.primary, shape: BoxShape.circle),
-    alignment: Alignment.center,
-    child: Text(
-      nombre.isNotEmpty ? nombre[0].toUpperCase() : '?',
-      style: const TextStyle(
-        color: Colors.white,
-        fontWeight: FontWeight.w700,
-        fontSize: 13,
-      ),
-    ),
-  );
 }

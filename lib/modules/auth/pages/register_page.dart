@@ -8,6 +8,7 @@ import '../../../services/google_auth_service.dart';
 import '../../../shared/app_colors.dart';
 import '../../../shared/location_cascade_input.dart';
 import '../../../shared/telefono_input.dart';
+import '../components/acepta_terminos.dart';
 import '../components/auth_layout.dart';
 import '../components/google_icon.dart';
 import '../hooks/use_register_form.dart';
@@ -172,6 +173,8 @@ class _RegisterView extends StatelessWidget {
           const _Divider(),
           const SizedBox(height: 20),
           _GoogleButton(loading: form.loading),
+          const SizedBox(height: 16),
+          const AceptaTerminos(),
           const SizedBox(height: 24),
           Center(
             child: Wrap(

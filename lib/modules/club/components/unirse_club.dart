@@ -4,11 +4,12 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../components/ui/auth_required_modal.dart';
 import '../../../shared/accion.dart';
+import '../../../shared/enlaces_legales.dart';
 import '../../menu/public/components/hoja_menu.dart';
 import '../../menu/public/models/public_menu_model.dart';
 import 'casilla_menu.dart';
 
-final _condiciones = Uri.parse('https://www.zammpy.com/terminos-y-condiciones#club-de-puntos');
+final _condiciones = Uri.parse('$kTerminos#club-de-puntos');
 
 /// Aceptar participar. Las promociones por WhatsApp van aparte y sin marcar.
 class UnirseClub extends StatefulWidget {

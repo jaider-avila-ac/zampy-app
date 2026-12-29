@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../shared/enlaces_legales.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -109,12 +111,12 @@ class AboutPage extends StatelessWidget {
               children: [
                 _LegalLink(
                   label: 'Términos y Condiciones',
-                  onTap: () => _launch('https://www.zammpy.com/terminos-y-condiciones'),
+                  onTap: () => _launch(kTerminos),
                 ),
                 const SizedBox(width: 20),
                 _LegalLink(
                   label: 'Política de Privacidad',
-                  onTap: () => _launch('https://www.zammpy.com/privacidad'),
+                  onTap: () => _launch(kPrivacidad),
                 ),
               ],
             ),

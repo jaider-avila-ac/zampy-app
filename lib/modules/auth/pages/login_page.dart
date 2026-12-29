@@ -6,6 +6,7 @@ import '../../../context/auth_context.dart';
 import '../../../services/auth_redirect.dart';
 import '../../../services/google_auth_service.dart';
 import '../../../shared/app_colors.dart';
+import '../components/acepta_terminos.dart';
 import '../components/auth_layout.dart';
 import '../components/google_icon.dart';
 import '../hooks/use_login_form.dart';
@@ -225,6 +226,8 @@ class _LoginView extends StatelessWidget {
           const _Divider(),
           const SizedBox(height: 20),
           _GoogleButton(loading: form.loading),
+          const SizedBox(height: 16),
+          const AceptaTerminos(),
           const SizedBox(height: 24),
           Center(
             child: Wrap(

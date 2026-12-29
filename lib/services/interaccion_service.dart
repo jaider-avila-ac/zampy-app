@@ -43,8 +43,33 @@ class NotificacionesPage {
   }
 }
 
+/// Un motivo para reportar; el texto lo da el backend.
+class MotivoReporte {
+  const MotivoReporte(this.codigo, this.texto);
+  final String codigo;
+  final String texto;
+}
+
 class InteraccionService {
   InteraccionService._();
+
+  // ── Reportes al administrador y bloqueos ─────────────────────────────────
+  static Future<List<MotivoReporte>> motivosReporte() async {
+    final lista = await ApiClient.instance.get('/api/v1/interacciones/motivos-reporte') as List;
+    return [for (final m in lista) MotivoReporte(m['codigo'] as String, m['texto'] as String)];
+  }
+
+  /// Sin [resena] se reporta el menú.
+  static Future<void> reportar(String slug, {required String motivo, String? detalle, String? resena}) =>
+      ApiClient.instance.post('/api/v1/interacciones/menu/$slug/reportar',
+          body: {'motivo': motivo, 'detalle': detalle, 'resena': resena});
+
+  static String _bloqueo(String slug, String resena) =>
+      '/api/v1/interacciones/menu/$slug/resena/$resena/bloquear-autor';
+
+  static Future<void> bloquearAutor(String slug, String resena) => ApiClient.instance.post(_bloqueo(slug, resena));
+
+  static Future<void> desbloquearAutor(String slug, String resena) => ApiClient.instance.delete(_bloqueo(slug, resena));
 
   // POST /api/v1/interacciones/menu/:slug/me-encanta
   static Future<Map<String, dynamic>?> toggleEncanta(String slug) async {
