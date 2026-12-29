@@ -18,15 +18,15 @@ class Equipo extends StatelessWidget {
           const Text(
             'Quiénes lideran Zammpy',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           const Text(
             'Ingenieros de sistemas y principales encargados del proyecto.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 14, color: Color(0xFF475569), height: 1.6),
+            style: TextStyle(fontSize: 12, color: Color(0xFF475569), height: 1.5),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 12,
@@ -48,15 +48,15 @@ class _Persona extends StatelessWidget {
   Widget build(BuildContext context) => Column(
         children: [
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 96),
+            constraints: const BoxConstraints(maxWidth: 48),
             child: ClipOval(child: Image.asset(foto, excludeFromSemantics: true)),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Text(
             nombre,
             textAlign: TextAlign.center,
             style: const TextStyle(
-                fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF0F172A), height: 1.35),
+                fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF0F172A), height: 1.35),
           ),
         ],
       );
