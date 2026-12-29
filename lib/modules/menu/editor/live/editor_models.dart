@@ -314,6 +314,7 @@ class LiveMenu {
   final bool pendingCheckout;
   // false con mesas de cuenta abierta, pedidos sin resolver o cobro automático activo.
   final bool transferible;
+  final bool atiendeMesas; // el plan trae mesas
   final List<LiveCategory> categories;
   final List<LiveProduct> products;
   final List<LiveGroup> groups;
@@ -334,6 +335,7 @@ class LiveMenu {
     this.logrosDias,
     this.pendingCheckout = false,
     this.transferible = true,
+    this.atiendeMesas = true,
     this.categories = const [],
     this.products = const [],
     this.groups = const [],
@@ -371,6 +373,7 @@ class LiveMenu {
       logrosDias: (j['logrosDias'] as num?)?.toInt(),
       pendingCheckout: j['pendingCheckout'] == true,
       transferible: j['transferible'] != false,
+      atiendeMesas: j['atiendeMesas'] != false,
       categories: (draft['categories'] as List? ?? [])
           .whereType<Map>()
           .map((e) => LiveCategory.fromJson(Map<String, dynamic>.from(e)))

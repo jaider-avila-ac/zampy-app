@@ -5,6 +5,7 @@ import '../../../components/layout/sidebar.dart';
 import '../../../services/mis_menus_service.dart';
 import '../../../shared/app_colors.dart';
 import '../../../shared/confirmar_dialog.dart';
+import '../../menu/editor/atencion/seccion_atencion.dart';
 import '../../menu/public/edicion/cabecera/publicacion.dart' show confirmacionDespublicar;
 import '../../../shared/app_header.dart';
 import '../components/delete_menu_modal.dart';
@@ -301,6 +302,17 @@ class _MenuHubPageState extends State<MenuHubPage> {
       return actions;
     }
 
+    if (menu.esCocina) {
+      actions.add(
+        _HubAction(
+          icon: Icons.soup_kitchen_outlined,
+          label: 'Vista cocina',
+          onTap: () => context.push('/cocina/${menu.codigo}'),
+        ),
+      );
+      return actions;
+    }
+
     // el repartidor toma y entrega pedidos desde su vista; el menú solo lo consulta (?staff=1 desactiva el carrito)
     if (menu.esRepartidor) {
       actions.add(
@@ -345,16 +357,9 @@ class _MenuHubPageState extends State<MenuHubPage> {
       );
       actions.add(
         _HubAction(
-          icon: Icons.receipt_long_outlined,
-          label: 'Pedidos',
-          onTap: () => context.push('/menus/${menu.codigo}/pedidos'),
-        ),
-      );
-      actions.add(
-        _HubAction(
-          icon: Icons.table_restaurant_outlined,
-          label: 'Mesas',
-          onTap: () => context.push('/menus/${menu.codigo}/mesas'),
+          icon: Icons.soup_kitchen_outlined,
+          label: nombreAtencion(atiendeMesas: menu.atiendeMesas),
+          onTap: () => context.push('/menus/${menu.codigo}/cocina-y-mesas/cocina'),
         ),
       );
       actions.add(
@@ -487,6 +492,7 @@ class _RoleBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = switch (role) {
       'mesero' => 'Mesero',
+      'cocina' => 'Cocina',
       'repartidor' => 'Repartidor',
       'editor' => 'Editor',
       _ => role,

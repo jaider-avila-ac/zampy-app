@@ -10,17 +10,24 @@ import 'modules/explore/hooks/use_explore.dart';
 import 'services/device_info_service.dart';
 import 'services/google_play_service.dart';
 import 'services/notificaciones_locales.dart';
+import 'services/sonido_avisos.dart';
+import 'shared/responsive.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-  ]);
+  // el celular, siempre de pie; la tablet del negocio (cocina, mesero) también acostada
+  final pantalla = WidgetsBinding.instance.platformDispatcher.views.first;
+  if (pantalla.display.size.shortestSide / pantalla.devicePixelRatio < Breakpoints.tablet) {
+    await SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+    ]);
+  }
   // Identidad del dispositivo para "Sesiones activas" (antes de cualquier login/refresh)
   await DeviceInfoService.init();
   // Notificaciones del sistema (lee la preferencia e inicializa el canal)
   await NotificacionesLocales.init();
+  await SonidoAvisos.init();
   final auth = AuthContext();
   auth.init();
 

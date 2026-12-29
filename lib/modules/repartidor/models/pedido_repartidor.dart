@@ -8,7 +8,7 @@ class PedidoRepartidor {
   final PedidoNegocio pedido;
   final bool asignadoAMi;
 
-  bool get activo => pedido.tieneAcciones;
+  bool get activo => pedido.abierto;
   bool get disponible => activo && !asignadoAMi;
 
   factory PedidoRepartidor.fromJson(Map<String, dynamic> j) =>

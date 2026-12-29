@@ -7,13 +7,15 @@ import '../../../components/layout/sidebar.dart';
 import '../../../services/pedido_service.dart';
 import '../../../shared/app_colors.dart';
 import '../../../shared/app_header.dart';
+import '../components/boton_cancelar_pedido.dart';
 
 // Equivalente a src/modules/orders/pages/PedidosPage.jsx en React: pedidos que hizo el cliente,
-// por páginas (cursor), con cancelar (pendiente) y marcar recibido (pendiente / en preparación).
+// por páginas (cursor), con cancelar (recién hecho) y "Ya lo recibí" (cuando está listo).
 
 const _estados = {
   'pendiente': ('Pendiente', Color(0xFF475569), Color(0xFFF8FAFC)),
   'en_proceso': ('En preparación', Color(0xFF4F46E5), Color(0xFFEEF2FF)),
+  'listo': ('Listo', Color(0xFF0F172A), Color(0xFFFCD34D)),
   'entregado': ('Entregado', Color(0xFF334155), Color(0xFFF1F5F9)),
   'cancelado': ('Cancelado', Color(0xFF64748B), Color(0xFFF8FAFC)),
 };
@@ -59,7 +61,14 @@ class _PedidosPageState extends State<PedidosPage> {
   }
 
   List<Map<String, dynamic>> _items(Map<String, dynamic> r) =>
-      (r['items'] as List? ?? []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+      [
+        for (final e in (r['items'] as List? ?? []).whereType<Map>())
+          {
+            ...Map<String, dynamic>.from(e),
+            // los segundos corren desde que llegó la respuesta, no desde que se dibuja la tarjeta
+            'cancelableHasta': DateTime.now().add(Duration(seconds: (e['segundosParaCancelar'] as num?)?.toInt() ?? 0)),
+          },
+      ];
 
   Future<void> _cargar() async {
     setState(() {
@@ -291,8 +300,6 @@ class _PedidoCardState extends State<_PedidoCard> {
     final estado = p['estado'] as String? ?? '';
     final cfg = _estados[estado] ?? (estado, const Color(0xFF475569), const Color(0xFFF8FAFC));
     final items = (p['items'] as List? ?? []).whereType<Map>().toList();
-    final puedeRecibir = estado == 'pendiente' || estado == 'en_proceso';
-    final puedeCancelar = estado == 'pendiente';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -353,29 +360,19 @@ class _PedidoCardState extends State<_PedidoCard> {
                     : 'Ver ${items.length} ítem${items.length != 1 ? 's' : ''}'),
               ),
               const Spacer(),
-              if (puedeCancelar)
-                TextButton.icon(
-                  onPressed: widget.cancelando ? null : widget.onCancelar,
-                  style: TextButton.styleFrom(foregroundColor: const Color(0xFFDC2626)),
-                  icon: const Icon(Icons.cancel_outlined, size: 15),
-                  label: Text(widget.cancelando ? 'Cancelando…' : 'Cancelar'),
+              if (estado == 'pendiente')
+                BotonCancelarPedido(
+                  hasta: p['cancelableHasta'] as DateTime,
+                  cancelando: widget.cancelando,
+                  onPressed: widget.onCancelar,
                 ),
-              if (puedeRecibir)
-                IconButton(
-                  tooltip: 'Marcar como recibido',
+              if (estado == 'listo')
+                FilledButton.icon(
                   onPressed: widget.marcando ? null : widget.onRecibido,
-                  // como React: botón relleno índigo con el check en blanco
-                  style: IconButton.styleFrom(
-                    backgroundColor: AppColors.kBlue,
-                    foregroundColor: Colors.white,
-                  ),
                   icon: widget.marcando
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                        )
-                      : const Icon(Icons.check_circle, color: Colors.white),
+                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : const Icon(Icons.check_circle_outline, size: 18),
+                  label: const Text('Ya lo recibí'),
                 ),
               if (estado == 'entregado') const Icon(Icons.check_circle, size: 18, color: AppColors.kBlueLight),
               if (estado == 'cancelado') const Icon(Icons.cancel, size: 18, color: AppColors.kTextMuted),

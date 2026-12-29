@@ -11,15 +11,17 @@ import 'modules/auth/pages/register_page.dart';
 import 'modules/auth/pages/reset_password_page.dart';
 import 'modules/auth/pages/verify_email_code_page.dart';
 import 'modules/auth/pages/verify_email_sent_page.dart';
+import 'modules/cocina/pages/cocina_page.dart';
 import 'modules/dashboard/pages/menu_hub_page.dart';
 import 'modules/dashboard/pages/mis_menus_page.dart';
 import 'modules/explore/pages/explore_page.dart';
 import 'modules/growth/achievements/pages/logros_page.dart';
 import 'modules/growth/invitations/pages/invitaciones_page.dart';
 import 'modules/menu/create/create_menu_page.dart';
+import 'modules/menu/editor/atencion/atencion_page.dart';
+import 'modules/menu/editor/atencion/seccion_atencion.dart';
 import 'modules/menu/editor/live/menu_editor_live_page.dart';
 import 'modules/menu/editor/info/menu_info_page.dart';
-import 'modules/menu/editor/mesas/mesas_page.dart';
 import 'modules/menu/editor/stats/pages/estadisticas_page.dart';
 import 'modules/menu/public/pages/demo_preview_page.dart';
 import 'modules/menu/public/pages/public_menu_page.dart';
@@ -27,7 +29,6 @@ import 'modules/mesero/pages/mesero_page.dart';
 import 'modules/repartidor/pages/repartidor_page.dart';
 import 'modules/mesero/utils/tomar_orden.dart';
 import 'modules/notifications/pages/notifications_page.dart';
-import 'modules/orders/pages/menu_pedidos_page.dart';
 import 'modules/orders/pages/pedidos_page.dart';
 import 'modules/profile/pages/profile_page.dart';
 import 'modules/profile/pages/settings_page.dart';
@@ -47,7 +48,7 @@ final routeObserver = RouteObserver<PageRoute<void>>();
 const _rutasReservadas = {
   'menus', 'perfil', 'settings', 'notifications', 'logros', 'pedidos',
   'invitaciones', 'suscripcion', 'login', 'register', 'explore', 'about',
-  'menu', 'auth', 'invite', 'billing', 'mesero', 'repartidor', 'preview',
+  'menu', 'auth', 'invite', 'billing', 'mesero', 'cocina', 'repartidor', 'preview',
 };
 
 /// Un menú vive en `/slug` (un solo segmento que no es una ruta reservada), como en React.
@@ -168,14 +169,21 @@ GoRouter _buildRouter(AuthContext auth) {
           enfocarHorario: state.uri.queryParameters['paso'] == 'horario',
         ),
       ),
-      // pedidos y mesas del negocio (dueño o editor)
+      // cocina, historial, mesas y cuentas del negocio (dueño o editor), en una sola página
       GoRoute(
-        path: '/menus/:codigo/pedidos',
-        builder: (context, state) => MenuPedidosPage(codigo: state.pathParameters['codigo'] ?? ''),
+        path: '/menus/:codigo/cocina-y-mesas/:seccion',
+        pageBuilder: (context, state) => MaterialPage(
+          // la misma página al cambiar de sección: no se vuelve a cargar el menú
+          key: ValueKey('atencion-${state.pathParameters['codigo']}'),
+          child: AtencionPage(
+            codigo: state.pathParameters['codigo'] ?? '',
+            seccion: SeccionAtencion.deRuta(state.pathParameters['seccion']),
+          ),
+        ),
       ),
       GoRoute(
-        path: '/menus/:codigo/mesas',
-        builder: (context, state) => MesasPage(codigo: state.pathParameters['codigo'] ?? ''),
+        path: '/cocina/:codigo',
+        builder: (context, state) => CocinaPage(codigo: state.pathParameters['codigo'] ?? ''),
       ),
       GoRoute(
         path: '/mesero/:codigo',

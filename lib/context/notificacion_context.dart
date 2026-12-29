@@ -6,6 +6,7 @@ import 'package:stomp_dart_client/stomp_frame.dart';
 import '../services/api.dart';
 import '../services/interaccion_service.dart';
 import '../services/notificaciones_locales.dart';
+import '../services/sonido_avisos.dart';
 
 // Equivalente a src/context/NotificacionContext.jsx en React
 // Incluye WebSocket STOMP igual que React (@stomp/stompjs)
@@ -126,6 +127,8 @@ class NotificacionContext extends ChangeNotifier {
       callback: (frame) {
         _notificacionSeq++;
         incrementUnread();
+        // si el aviso sale en la barra de estado, ya trae el sonido del sistema
+        if (!NotificacionesLocales.habilitadas) SonidoAvisos.sonar();
         // Aviso en la barra de estado (si el usuario activó las notificaciones del sistema).
         try {
           final data = jsonDecode(frame.body ?? '{}') as Map<String, dynamic>;
@@ -146,6 +149,7 @@ class NotificacionContext extends ChangeNotifier {
           _suscripcionAlerta = data;
           _suscripcionSeq++;
           notifyListeners();
+          SonidoAvisos.sonar();
         } catch (_) {}
       },
     );
@@ -161,6 +165,8 @@ class NotificacionContext extends ChangeNotifier {
           _pedidosMenuCodigo = codigo != null && codigo.isNotEmpty ? codigo : null;
           _pedidosSeq++;
           notifyListeners();
+          // alguien entró a la mesa: solo refresca, no es algo que haya que atender
+          if (data['tipo'] != 'MESA_PERSONAS') SonidoAvisos.sonar();
         } catch (_) {
           _pedidosMenuCodigo = null;
           _pedidosSeq++;

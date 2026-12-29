@@ -17,14 +17,16 @@ const _kAmberBorder = Color(0xFFFCD34D);
 
 String _rolLabel(String rol) => switch (rol) {
   'mesero' => 'Mesero',
+  'cocina' => 'Cocina',
   'repartidor' => 'Repartidor',
   _ => 'Editor',
 };
 
-String _rolAyuda(String rol) => switch (rol) {
-  'mesero' => 'El mesero solo puede ver mesas y crear órdenes.',
-  'repartidor' => 'El repartidor solo puede ver y gestionar sus entregas.',
-  _ => 'El editor puede modificar categorías y productos.',
+String _rolAyuda(String rol, {required bool conMesas}) => switch (rol) {
+  'mesero' => 'Atiende las mesas, activa el QR y toma pedidos.',
+  'cocina' => 'Ve lo que hay que preparar y avisa cuando está listo.',
+  'repartidor' => 'Ve y entrega los domicilios que toma.',
+  _ => conMesas ? 'Puede modificar el menú, los pedidos y las mesas.' : 'Puede modificar el menú y los pedidos.',
 };
 
 String _mensaje(Object e) => e.toString().replaceFirst('Exception: ', '');
@@ -60,6 +62,11 @@ class _CollaboratorsLiveTabState extends State<CollaboratorsLiveTab> {
 
   final _codigoCtrl = TextEditingController();
   String _rolInvitar = 'editor';
+
+  /// Sin mesas en el plan no hay meseros.
+  List<String> get _roles =>
+      [for (final r in ColaboracionService.roles) if (widget.menu.atiendeMesas || r != 'mesero') r];
+
   bool _invitando = false;
   String _error = '';
   Map<String, dynamic>? _invitacionEnviada;
@@ -335,7 +342,7 @@ class _CollaboratorsLiveTabState extends State<CollaboratorsLiveTab> {
                       color: AppColors.kTextSecondary,
                     ),
                     items: [
-                      for (final r in ColaboracionService.roles)
+                      for (final r in _roles)
                         DropdownMenuItem(value: r, child: Text(_rolLabel(r))),
                     ],
                     onChanged: _invitando
@@ -368,7 +375,7 @@ class _CollaboratorsLiveTabState extends State<CollaboratorsLiveTab> {
           ),
           const SizedBox(height: 6),
           Text(
-            _rolAyuda(_rolInvitar),
+            _rolAyuda(_rolInvitar, conMesas: widget.menu.atiendeMesas),
             style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
           ),
         ],
@@ -452,6 +459,7 @@ class _CollaboratorsLiveTabState extends State<CollaboratorsLiveTab> {
                 removiendo: _removiendo == _colaboradores[i].codigo,
                 cambiandoRol: _cambiandoRol == _colaboradores[i].codigo,
                 onRemove: () => _remover(_colaboradores[i]),
+                roles: _roles,
                 onRol: (rol) => _cambiarRol(_colaboradores[i], rol),
               ),
           ],
@@ -639,6 +647,7 @@ class _CollaboratorsLiveTabState extends State<CollaboratorsLiveTab> {
 class _ColaboradorRow extends StatelessWidget {
   const _ColaboradorRow({
     required this.colaborador,
+    required this.roles,
     required this.divider,
     required this.removiendo,
     required this.cambiandoRol,
@@ -647,6 +656,7 @@ class _ColaboradorRow extends StatelessWidget {
   });
 
   final Colaborador colaborador;
+  final List<String> roles;
   final bool divider;
   final bool removiendo;
   final bool cambiandoRol;
@@ -701,7 +711,7 @@ class _ColaboradorRow extends StatelessWidget {
             tooltip: 'Cambiar rol',
             onSelected: onRol,
             itemBuilder: (_) => [
-              for (final r in ColaboracionService.roles)
+              for (final r in roles)
                 CheckedPopupMenuItem(
                   value: r,
                   checked: r == c.rol,

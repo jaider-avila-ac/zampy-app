@@ -4,13 +4,11 @@ import '../../../../shared/app_colors.dart';
 import '../../models/pedido_negocio.dart';
 import '../../utils/formato.dart';
 
-/// El detalle de un pedido al desplegarlo: ítems con sus opciones, dirección de entrega y repartidor asignado.
+/// El detalle de un pedido al desplegarlo: ítems con sus opciones, dirección de entrega y quién lo llevó.
 class DetallePedido extends StatelessWidget {
-  const DetallePedido({super.key, required this.pedido, required this.repartidores, required this.onAsignarRepartidor});
+  const DetallePedido({super.key, required this.pedido});
 
   final PedidoNegocio pedido;
-  final List<Repartidor> repartidores;
-  final ValueChanged<String> onAsignarRepartidor;
 
   static const _muted = TextStyle(fontSize: 12, color: AppColors.kTextSecondary);
 
@@ -27,9 +25,6 @@ class DetallePedido extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final asignable = pedido.asignable && repartidores.isNotEmpty;
-    final actual = repartidores.any((r) => r.codigo == pedido.repartidorCodigo) ? pedido.repartidorCodigo : null;
-
     return Container(
       width: double.infinity,
       color: const Color(0xFFF8FAFC),
@@ -69,30 +64,7 @@ class DetallePedido extends StatelessWidget {
             _opcion('Dirección',
                 pedido.direccionReferencia == null ? pedido.direccion! : '${pedido.direccion} — ${pedido.direccionReferencia}'),
           ],
-          if (asignable) ...[
-            const Divider(height: 16),
-            Row(
-              children: [
-                const Text('Repartidor:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.kTextSecondary)),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: DropdownButton<String>(
-                    value: actual,
-                    isDense: true,
-                    isExpanded: true,
-                    hint: const Text('Sin asignar', style: TextStyle(fontSize: 13)),
-                    style: const TextStyle(fontSize: 13, color: AppColors.kTextPrimary),
-                    items: [
-                      for (final r in repartidores) DropdownMenuItem(value: r.codigo, child: Text(r.nombre, overflow: TextOverflow.ellipsis)),
-                    ],
-                    onChanged: (codigo) {
-                      if (codigo != null && codigo != actual) onAsignarRepartidor(codigo);
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ],
+          if (pedido.repartidorNombre != null) _opcion('Lo llevó', pedido.repartidorNombre!),
         ],
       ),
     );

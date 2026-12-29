@@ -53,6 +53,7 @@ class ColaboracionMenu {
 
   String get rolLabel => switch (miRol) {
     'mesero' => 'Mesero',
+    'cocina' => 'Cocina',
     'repartidor' => 'Repartidor',
     _ => 'Editor',
   };
@@ -84,6 +85,7 @@ class MenuResumen {
   final bool esPropio;
   final String? miRol;
   final List<PasoMenu> pasos;
+  final bool atiendeMesas; // el plan trae mesas; sin ese dato no se bloquea nada: decide el servidor
 
   const MenuResumen({
     required this.codigo,
@@ -93,6 +95,7 @@ class MenuResumen {
     required this.esPropio,
     this.miRol,
     this.pasos = const [],
+    this.atiendeMesas = true,
   });
 
   factory MenuResumen.fromJson(Map<String, dynamic> json) {
@@ -110,11 +113,13 @@ class MenuResumen {
           .whereType<Map>()
           .map((e) => PasoMenu.fromJson(Map<String, dynamic>.from(e)))
           .toList(),
+      atiendeMesas: json['atiendeMesas'] != false,
     );
   }
 
   bool get publicado => status == 'publicado' || status == 'published';
   bool get puedeGestionar => esPropio || miRol == 'editor';
   bool get esMesero => miRol == 'mesero';
+  bool get esCocina => miRol == 'cocina';
   bool get esRepartidor => miRol == 'repartidor';
 }

@@ -39,7 +39,7 @@ class Colaborador {
 class ColaboracionService {
   ColaboracionService._();
 
-  static const roles = ['editor', 'mesero', 'repartidor'];
+  static const roles = ['editor', 'mesero', 'cocina', 'repartidor'];
 
   // Invita por código de 6 caracteres. Queda PENDIENTE hasta que el invitado
   // la acepte desde su notificación. Devuelve InvitacionColaboracionResponse.

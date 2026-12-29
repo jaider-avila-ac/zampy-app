@@ -55,6 +55,10 @@ class _LiveMenuEditorPageState extends State<LiveMenuEditorPage> {
     try {
       final menu = await LiveEditorService.load(widget.codigo);
       if (!mounted) return;
+      if (menu.miRol == 'cocina') {
+        context.replace('/cocina/${menu.codigo}');
+        return;
+      }
       if (menu.esMesero || menu.esRepartidor) {
         context.replace('/${menu.slug}?staff=1');
         return;
@@ -158,6 +162,7 @@ class _LiveMenuEditorPageState extends State<LiveMenuEditorPage> {
           codigo: widget.codigo,
           active: active,
           esPropio: menu.esPropio,
+          atiendeMesas: menu.atiendeMesas,
           // dentro del editor, cambiar de sección no recarga el menú
           onEditorTab: (id) => setState(() => _tab = id),
         ),

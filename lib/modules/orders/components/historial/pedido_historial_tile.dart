@@ -5,35 +5,22 @@ import '../../../../shared/responsive.dart';
 import '../../models/pedido_negocio.dart';
 import '../../utils/estado_pedido.dart';
 import '../../utils/formato.dart';
-import 'acciones_pedido.dart';
 import 'detalle_pedido.dart';
 import 'valor_pagado.dart';
 
-/// Un pedido en la lista del negocio: tarjeta en el teléfono y fila de tabla en tablet; al tocarlo se despliega el
-/// detalle.
-class PedidoTile extends StatefulWidget {
-  const PedidoTile({
-    super.key,
-    required this.pedido,
-    required this.actualizando,
-    required this.repartidores,
-    required this.onCambiarEstado,
-    required this.onValorPagado,
-    required this.onAsignarRepartidor,
-  });
+/// Un domicilio terminado: tarjeta en el teléfono y fila de tabla en tablet, con lo que pagó el cliente; al tocarlo se
+/// despliega el detalle.
+class PedidoHistorialTile extends StatefulWidget {
+  const PedidoHistorialTile({super.key, required this.pedido, required this.onValorPagado});
 
   final PedidoNegocio pedido;
-  final String? actualizando; // estado al que se está cambiando este pedido
-  final List<Repartidor> repartidores;
-  final ValueChanged<String> onCambiarEstado;
   final ValueChanged<num> onValorPagado;
-  final ValueChanged<String> onAsignarRepartidor;
 
   @override
-  State<PedidoTile> createState() => _PedidoTileState();
+  State<PedidoHistorialTile> createState() => _PedidoHistorialTileState();
 }
 
-class _PedidoTileState extends State<PedidoTile> {
+class _PedidoHistorialTileState extends State<PedidoHistorialTile> {
   bool _abierto = false;
 
   @override
@@ -62,15 +49,12 @@ class _PedidoTileState extends State<PedidoTile> {
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.kTextPrimary)),
         if (p.clienteTelefono != null) _linea(p.clienteTelefono!),
-        if (p.repartidorNombre != null) _linea('Repartidor: ${p.repartidorNombre}'),
         if (resumen != null) _linea(resumen),
       ],
     );
-    final acciones = p.tieneAcciones
-        ? AccionesPedido(estado: p.estado, actualizando: widget.actualizando, onCambiar: widget.onCambiarEstado)
-        : p.estado == 'entregado'
-            ? ValorPagado(codigo: p.codigo, valorActual: p.valorPagado, onGuardado: widget.onValorPagado)
-            : null;
+    final pago = p.estado == 'entregado'
+        ? ValorPagado(codigo: p.codigo, valorActual: p.valorPagado, onGuardado: widget.onValorPagado)
+        : null;
     final chevron = Icon(_abierto ? Icons.expand_more : Icons.chevron_right, size: 18, color: AppColors.kTextMuted);
     final total = Text(precio(p.total), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900));
 
@@ -81,11 +65,11 @@ class _PedidoTileState extends State<PedidoTile> {
               const SizedBox(width: 12),
               SizedBox(width: 112, child: Align(alignment: Alignment.centerLeft, child: badge)),
               SizedBox(
-                width: 76,
+                width: 96,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(hora(p.creadoEn), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.kTextSecondary)),
+                    Text(fechaHora(p.creadoEn), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.kTextSecondary)),
                     Text('#${p.codigo}', maxLines: 1, overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 10, color: AppColors.kTextMuted, fontFamily: 'monospace')),
                   ],
@@ -95,7 +79,7 @@ class _PedidoTileState extends State<PedidoTile> {
               const SizedBox(width: 8),
               SizedBox(width: 96, child: Align(alignment: Alignment.centerRight, child: total)),
               const SizedBox(width: 8),
-              if (acciones != null) ConstrainedBox(constraints: const BoxConstraints(maxWidth: 240), child: acciones),
+              SizedBox(width: 160, child: Align(alignment: Alignment.centerRight, child: pago)),
               chevron,
             ],
           )
@@ -115,7 +99,7 @@ class _PedidoTileState extends State<PedidoTile> {
                           Row(children: [
                             badge,
                             const SizedBox(width: 8),
-                            Flexible(child: _linea('${hora(p.creadoEn)} · #${p.codigo}')),
+                            Flexible(child: _linea('${fechaHora(p.creadoEn)} · #${p.codigo}')),
                           ]),
                           const SizedBox(height: 4),
                           cliente,
@@ -126,9 +110,9 @@ class _PedidoTileState extends State<PedidoTile> {
                   ],
                 ),
               ),
-              if (acciones != null) ...[
+              if (pago != null) ...[
                 const SizedBox(height: 8),
-                Align(alignment: Alignment.centerRight, child: acciones),
+                Align(alignment: Alignment.centerRight, child: pago),
               ],
             ],
           );
@@ -142,7 +126,7 @@ class _PedidoTileState extends State<PedidoTile> {
             child: Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 12), child: cabecera),
           ),
           if (_abierto && p.items.isNotEmpty)
-            DetallePedido(pedido: p, repartidores: widget.repartidores, onAsignarRepartidor: widget.onAsignarRepartidor),
+            DetallePedido(pedido: p),
         ],
       ),
     );

@@ -349,7 +349,8 @@ class _NotificationItemState extends State<NotificationItem> {
                                     icon: Icons.receipt_long_outlined,
                                     label: 'Ver pedidos',
                                     onTap: () => widget.onNavigate(
-                                      '/menus/${n.entidadCodigo}/pedidos',
+                                      // el nuevo está en la cocina; el recibido o cancelado por el cliente ya terminó
+                                      '/menus/${n.entidadCodigo}/cocina-y-mesas/${n.tipo == 'NUEVO_PEDIDO' ? 'cocina' : 'historial'}',
                                     ),
                                   )
                                 else if (_pedidoCliente)

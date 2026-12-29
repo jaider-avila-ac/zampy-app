@@ -7,6 +7,8 @@ import '../../../shared/app_header.dart';
 import '../../../components/layout/sidebar.dart';
 import '../hooks/use_settings.dart';
 import '../../../services/notificaciones_locales.dart';
+import '../components/ajuste_interruptor.dart';
+import '../components/sonido_avisos_tile.dart';
 import '../../../shared/responsive.dart';
 
 // Equivalente a src/modules/profile/pages/SettingsPage.jsx en React
@@ -56,6 +58,8 @@ class _SettingsView extends StatelessWidget {
 
             // ── Notificaciones del sistema ──────────────────────────────────
             const _NotificationsTile(),
+            const SizedBox(height: 12),
+            const SonidoAvisosTile(),
             const SizedBox(height: 20),
 
             // ── Código de invitación ────────────────────────────────────────
@@ -329,40 +333,13 @@ class _NotificationsTileState extends State<_NotificationsTile> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.kCardBorder),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.notifications_active_outlined, size: 20, color: AppColors.kBlue),
-          const SizedBox(width: 12),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Notificaciones',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600,
-                        color: AppColors.kTextPrimary)),
-                Text('Recibe avisos de pedidos y actividad en la barra de estado',
-                    style: TextStyle(fontSize: 11, color: AppColors.kTextMuted)),
-              ],
-            ),
-          ),
-          Switch(
-            value: _on,
-            onChanged: _busy ? null : _cambiar,
-            activeThumbColor: Colors.white,
-            activeTrackColor: AppColors.kBlue,
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => AjusteInterruptor(
+        icono: Icons.notifications_active_outlined,
+        titulo: 'Notificaciones',
+        explicacion: 'Recibe avisos de pedidos y actividad en la barra de estado',
+        encendido: _on,
+        onCambiar: _busy ? null : _cambiar,
+      );
 }
 
 // ── Perfil ────────────────────────────────────────────────────────────────────

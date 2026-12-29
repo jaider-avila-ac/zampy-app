@@ -69,9 +69,10 @@ class PedidoService {
   static Map<String, String> _rango(String? desde, String? hasta, [String? despues]) =>
       {'desde': ?desde, 'hasta': ?hasta, 'despues': ?despues};
 
-  /// { pedidos, siguiente, totalEntregado, cantidadPedidos, cantEntregados, cantCancelados } (métricas de todo el rango)
-  static Future<Map<String, dynamic>> pedidosDelMenu(String menu, String desde, String hasta, {String? despues}) async =>
-      _map(await ApiClient.instance.get('/api/v1/pedidos/menu/$menu', query: _rango(desde, hasta, despues)));
+  /// Los ya entregados o cancelados: { pedidos, siguiente, cantEntregados, cantCancelados } (métricas de todo el rango)
+  static Future<Map<String, dynamic>> historialDelMenu(String menu, String desde, String hasta, {String? despues}) async =>
+      _map(await ApiClient.instance.get('/api/v1/pedidos/menu/$menu',
+          query: {'terminados': 'true', ..._rango(desde, hasta, despues)}));
 
   static Future<void> cambiarEstado(String pedido, String estado) async {
     await ApiClient.instance.patch('/api/v1/pedidos/$pedido/estado', body: {'estado': estado});

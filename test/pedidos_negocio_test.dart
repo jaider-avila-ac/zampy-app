@@ -8,7 +8,7 @@ import 'package:zammpy_app/modules/orders/components/cuentas/cuenta_tile.dart';
 import 'package:zammpy_app/modules/orders/components/cuentas/vista_cuentas.dart';
 import 'package:zammpy_app/modules/orders/hooks/catalogo_menu.dart';
 import 'package:zammpy_app/modules/orders/hooks/use_cuentas.dart';
-import 'package:zammpy_app/modules/orders/components/pedidos/pedido_tile.dart';
+import 'package:zammpy_app/modules/orders/components/historial/pedido_historial_tile.dart';
 import 'package:zammpy_app/modules/orders/models/cuenta_mesa.dart';
 import 'package:zammpy_app/modules/orders/models/pedido_negocio.dart';
 import 'package:zammpy_app/modules/orders/utils/formato.dart';
@@ -108,13 +108,20 @@ void main() {
       expect(bogotaHoy(DateTime.utc(2026, 10, 31, 3)), '2026-10-30');
       expect(bogotaHoy(DateTime.utc(2026, 10, 31, 6)), '2026-10-31');
     });
+
+    test('la jornada de anoche sigue hasta las 2:30 a. m. de Bogotá', () {
+      expect(inicioJornada(DateTime.utc(2026, 10, 31, 7, 29)), '2026-10-30'); // 2:29 a. m.
+      expect(inicioJornada(DateTime.utc(2026, 10, 31, 7, 31)), '2026-10-31'); // 2:31 a. m.
+    });
   });
 
   group('modelos', () {
     test('pedido del negocio por código, con ítems y opciones', () {
       final p = PedidoNegocio.fromJson(_pedidoJson);
       expect(p.codigo, 'PED123456789');
-      expect(p.tieneAcciones, isTrue);
+      expect(p.abierto, isTrue);
+      expect(PedidoNegocio.fromJson({..._pedidoJson, 'estado': 'listo'}).abierto, isTrue);
+      expect(PedidoNegocio.fromJson({..._pedidoJson, 'estado': 'entregado'}).abierto, isFalse);
       expect(p.items, hasLength(3));
       expect(p.items.first.tamano, 'Grande');
       expect(p.items.first.adiciones, ['Queso']);
@@ -129,10 +136,11 @@ void main() {
       expect(itemsDePedido('no es json'), isEmpty);
     });
 
-    test('asignar repartidor conserva el resto del pedido', () {
-      final p = PedidoNegocio.fromJson(_pedidoJson).copyWith(repartidorCodigo: 'USR1', repartidorNombre: 'Carlos');
-      expect(p.repartidorNombre, 'Carlos');
+    test('registrar el pago conserva el resto del pedido', () {
+      final p = PedidoNegocio.fromJson(_pedidoJson).conValorPagado(45000);
+      expect(p.valorPagado, 45000);
       expect(p.clienteNombre, 'Laura Gómez');
+      expect(p.direccionReferencia, 'Casa azul');
     });
 
     test('cuenta de mesa con rondas, ajustes y pagos', () {
@@ -160,50 +168,31 @@ void main() {
 
   group('widgets', () {
     for (final ancho in [360.0, 1024.0]) {
-      testWidgets('PedidoTile pendiente muestra Preparar y Cancelar sin desbordes ($ancho)', (tester) async {
-        String? cambio;
+      testWidgets('historial: un domicilio entregado registra su pago y despliega el detalle ($ancho)', (tester) async {
         await _montar(
           tester,
-          PedidoTile(
-            pedido: PedidoNegocio.fromJson(_pedidoJson),
-            actualizando: null,
-            repartidores: const [Repartidor('USR1', 'Carlos')],
-            onCambiarEstado: (e) => cambio = e,
+          PedidoHistorialTile(
+            pedido: PedidoNegocio.fromJson({..._pedidoJson, 'estado': 'entregado', 'repartidorNombre': 'Carlos'}),
             onValorPagado: (_) {},
-            onAsignarRepartidor: (_) {},
           ),
           ancho: ancho,
         );
-        expect(find.text('Preparar'), findsOneWidget);
-        expect(find.text('Cancelar'), findsOneWidget);
-        expect(find.text('Entregado'), findsNothing);
-        await tester.tap(find.text('Preparar'));
-        expect(cambio, 'en_proceso');
-
-        // al desplegarlo se ven las opciones, la dirección y el repartidor
+        expect(find.text('Registrar pago'), findsOneWidget);
         await tester.tap(find.text('Laura Gómez'));
         await tester.pumpAndSettle();
         expect(find.textContaining('Grande'), findsOneWidget);
         expect(find.textContaining('Casa azul'), findsOneWidget);
-        expect(find.text('Sin asignar'), findsOneWidget);
+        expect(find.textContaining('Lo llevó: Carlos', findRichText: true), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }
 
-    testWidgets('PedidoTile entregado ofrece registrar el pago', (tester) async {
+    testWidgets('historial: un cancelado no registra pago', (tester) async {
       await _montar(
         tester,
-        PedidoTile(
-          pedido: PedidoNegocio.fromJson({..._pedidoJson, 'estado': 'entregado'}),
-          actualizando: null,
-          repartidores: const [],
-          onCambiarEstado: (_) {},
-          onValorPagado: (_) {},
-          onAsignarRepartidor: (_) {},
-        ),
+        PedidoHistorialTile(pedido: PedidoNegocio.fromJson({..._pedidoJson, 'estado': 'cancelado'}), onValorPagado: (_) {}),
       );
-      expect(find.text('Registrar pago'), findsOneWidget);
-      expect(find.text('Preparar'), findsNothing);
+      expect(find.text('Registrar pago'), findsNothing);
     });
 
     testWidgets('CuentaTile en curso despliega detalle y acciones', (tester) async {
@@ -278,13 +267,14 @@ void main() {
         Column(children: [
           const ResumenVentasCard(
             resumen: ResumenVentas(totalVentas: 123456789, totalPedidos: 98765432, totalCuentas: 24691357),
-            cargando: false,
+            conMesas: true,
           ),
           FiltroFechas(desde: '2026-10-01', hasta: '2026-10-30', onDesde: (_) {}, onHasta: (_) {}, onBuscar: () {}),
         ]),
         ancho: 320,
       );
-      expect(find.text(r'$123.456.789'), findsOneWidget);
+      expect(find.text(r'$98.765.432'), findsOneWidget);
+      expect(find.textContaining(r'$123.456.789', findRichText: true), findsOneWidget);
       expect(find.text('30 oct 2026'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

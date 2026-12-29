@@ -4,7 +4,8 @@ import 'dart:convert';
 
 num toNum(dynamic v) => v is num ? v : num.tryParse('$v') ?? 0;
 
-String? _texto(dynamic v) {
+/// El texto sin espacios sobrantes, o null si viene vacío.
+String? textoONulo(dynamic v) {
   final s = v?.toString().trim();
   return s == null || s.isEmpty ? null : s;
 }
@@ -32,30 +33,30 @@ class ItemPedido {
   final String? nota;
 
   static List<String> _labels(dynamic v) => v is List
-      ? v.map((e) => e is Map ? _texto(e['label']) : _texto(e)).whereType<String>().toList()
+      ? v.map((e) => e is Map ? textoONulo(e['label']) : textoONulo(e)).whereType<String>().toList()
       : const [];
 
   factory ItemPedido.fromJson(Map<String, dynamic> j) {
     final precio = j['priceBreakdown'] is Map ? j['priceBreakdown'] as Map : const {};
     final size = j['size'];
     return ItemPedido(
-      nombre: _texto(j['productName']) ?? _texto(j['name']) ?? '—',
+      nombre: textoONulo(j['productName']) ?? textoONulo(j['name']) ?? '—',
       cantidad: toNum(j['quantity'] ?? 1).toInt(),
       subtotal: toNum(precio['subtotal']),
-      tamano: size is Map ? _texto(size['label']) : null,
+      tamano: size is Map ? textoONulo(size['label']) : null,
       sinIngredientes: _labels(j['ingredients']),
       adiciones: _labels(j['extras']),
       grupos: [
         if (j['grupos'] is List)
           for (final g in (j['grupos'] as List).whereType<Map>())
             (
-              _texto(g['name']) ?? _texto(g['grupoLabel']) ?? 'Grupo',
+              textoONulo(g['name']) ?? textoONulo(g['grupoLabel']) ?? 'Grupo',
               g['selectedItems'] is List
                   ? (g['selectedItems'] as List).join(', ')
                   : _labels(g['opciones']).join(', '),
             ),
       ],
-      nota: _texto(j['note']),
+      nota: textoONulo(j['note']),
     );
   }
 }
@@ -96,7 +97,7 @@ class PedidoNegocio {
   });
 
   final String codigo;
-  final String estado; // pendiente | en_proceso | entregado | cancelado
+  final String estado; // pendiente | en_proceso | listo | entregado | cancelado
   final num total;
   final num? valorPagado;
   final List<ItemPedido> items;
@@ -108,10 +109,8 @@ class PedidoNegocio {
   final String? repartidorCodigo;
   final String? repartidorNombre;
 
-  bool get tieneAcciones => estado == 'pendiente' || estado == 'en_proceso';
-
-  /// Se puede asignar repartidor mientras el pedido siga vivo.
-  bool get asignable => estado != 'cancelado' && estado != 'entregado';
+  /// Falta entregarlo o cancelarlo.
+  bool get abierto => estado != 'entregado' && estado != 'cancelado';
 
   factory PedidoNegocio.fromJson(Map<String, dynamic> j) => PedidoNegocio(
         codigo: '${j['codigo'] ?? j['id'] ?? ''}',
@@ -120,41 +119,39 @@ class PedidoNegocio {
         valorPagado: j['valorPagado'] == null ? null : toNum(j['valorPagado']),
         items: itemsDePedido(j['items']),
         creadoEn: DateTime.tryParse('${j['creadoEn'] ?? ''}'),
-        clienteNombre: _texto(j['usrNombre']),
-        clienteTelefono: _texto(j['usrTelefono']),
-        direccion: _texto(j['usrDireccion']),
-        direccionReferencia: _texto(j['usrDireccionReferencia']),
-        repartidorCodigo: _texto(j['repartidorCodigo'] ?? j['repartidorId']),
-        repartidorNombre: _texto(j['repartidorNombre']),
+        clienteNombre: textoONulo(j['usrNombre']),
+        clienteTelefono: textoONulo(j['usrTelefono']),
+        direccion: textoONulo(j['usrDireccion']),
+        direccionReferencia: textoONulo(j['usrDireccionReferencia']),
+        repartidorCodigo: textoONulo(j['repartidorCodigo'] ?? j['repartidorId']),
+        repartidorNombre: textoONulo(j['repartidorNombre']),
       );
 
-  PedidoNegocio copyWith({num? valorPagado, String? repartidorCodigo, String? repartidorNombre}) => PedidoNegocio(
+  PedidoNegocio conValorPagado(num valor) => PedidoNegocio(
         codigo: codigo,
         estado: estado,
         total: total,
-        valorPagado: valorPagado ?? this.valorPagado,
+        valorPagado: valor,
         items: items,
         creadoEn: creadoEn,
         clienteNombre: clienteNombre,
         clienteTelefono: clienteTelefono,
         direccion: direccion,
         direccionReferencia: direccionReferencia,
-        repartidorCodigo: repartidorCodigo ?? this.repartidorCodigo,
-        repartidorNombre: repartidorNombre ?? this.repartidorNombre,
+        repartidorCodigo: repartidorCodigo,
+        repartidorNombre: repartidorNombre,
       );
 }
 
-/// Métricas de todo el rango (no solo de la página cargada).
+/// Cómo terminaron los pedidos de todo el rango (no solo de la página cargada).
 class MetricasPedidos {
-  const MetricasPedidos({this.totalEntregado = 0, this.cantidad = 0, this.cancelados = 0});
+  const MetricasPedidos({this.entregados = 0, this.cancelados = 0});
 
-  final num totalEntregado; // suma del total de los pedidos entregados
-  final int cantidad;
+  final int entregados;
   final int cancelados;
 
   factory MetricasPedidos.fromJson(Map<String, dynamic> j) => MetricasPedidos(
-        totalEntregado: toNum(j['totalEntregado']),
-        cantidad: toNum(j['cantidadPedidos']).toInt(),
+        entregados: toNum(j['cantEntregados']).toInt(),
         cancelados: toNum(j['cantCancelados']).toInt(),
       );
 }
@@ -166,7 +163,7 @@ class Repartidor {
   final String nombre;
 
   factory Repartidor.fromJson(Map<String, dynamic> j) =>
-      Repartidor('${j['codigo'] ?? ''}', _texto(j['nombre']) ?? 'Repartidor');
+      Repartidor('${j['codigo'] ?? ''}', textoONulo(j['nombre']) ?? 'Repartidor');
 }
 
 /// Venta total del rango: pedidos de cliente entregados + cuentas de mesa.

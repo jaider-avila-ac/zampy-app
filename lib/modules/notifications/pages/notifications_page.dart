@@ -81,7 +81,7 @@ class _NotificationsViewState extends State<_NotificationsView> {
 
   // los pedidos (del cliente y del negocio) se abren encima, para volver a las notificaciones
   void _navigate(String destino) {
-    if (destino == '/pedidos' || RegExp(r'^/menus/[^/]+/pedidos$').hasMatch(destino)) {
+    if (destino == '/pedidos' || RegExp(r'^/menus/[^/]+/cocina-y-mesas/').hasMatch(destino)) {
       context.push(destino);
       return;
     }

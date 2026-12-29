@@ -19,6 +19,11 @@ String hora(DateTime? d) {
   return '${l.hour.toString().padLeft(2, '0')}:${l.minute.toString().padLeft(2, '0')}';
 }
 
+/// 30 oct, 14:05 en la hora local del dispositivo.
+String fechaHora(DateTime? d) => d == null ? '' : '${d.toLocal().day} ${_meses[d.toLocal().month - 1]}, ${hora(d)}';
+
+const _meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
+
 /// yyyy-MM-dd
 String fechaIso(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -28,10 +33,13 @@ String fechaIso(DateTime d) =>
 String bogotaHoy([DateTime? ahora]) =>
     fechaIso((ahora ?? DateTime.now()).toUtc().subtract(const Duration(hours: 5)));
 
+/// El día más antiguo con domicilios por atender: hasta las 2:30 a. m. siguen vigentes los de anoche (como el servidor).
+String inicioJornada([DateTime? ahora]) =>
+    bogotaHoy((ahora ?? DateTime.now()).subtract(const Duration(hours: 2, minutes: 30)));
+
 /// 30 oct 2026 a partir de yyyy-MM-dd.
 String fechaCorta(String iso) {
   final d = DateTime.tryParse(iso);
   if (d == null) return iso;
-  const m = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
-  return '${d.day} ${m[d.month - 1]} ${d.year}';
+  return '${d.day} ${_meses[d.month - 1]} ${d.year}';
 }

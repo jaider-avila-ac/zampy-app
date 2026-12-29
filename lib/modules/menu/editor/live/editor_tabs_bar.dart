@@ -2,35 +2,37 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../shared/app_colors.dart';
+import '../atencion/seccion_atencion.dart';
 
 // Barra de pestañas del editor del menú, como el MenuEditorLayout de React: las secciones se ven juntas
-// (Grupos de opciones · Plan y visibilidad · Colaboradores · Mesas · Pedidos) pero cada una tiene su propio
-// link; al tocar una se navega a su ruta. Se usa en el editor en vivo, en Mesas y en Pedidos.
+// (Grupos de opciones · Plan y visibilidad · Colaboradores · Cocina, mesas y pedidos) pero cada una tiene su propio
+// link; al tocar una se navega a su ruta. Se usa en el editor en vivo y en Cocina, mesas y pedidos.
 class EditorTabsBar extends StatelessWidget {
   const EditorTabsBar({
     super.key,
     required this.codigo,
     required this.active,
     this.esPropio = true,
+    this.atiendeMesas = true,
     this.onEditorTab,
   });
 
   final String codigo;
 
-  /// 'groups' | 'publish' | 'collaborators' | 'mesas' | 'pedidos'
+  /// 'groups' | 'publish' | 'collaborators' | 'atencion'
   final String active;
   final bool esPropio;
+  final bool atiendeMesas; // el plan trae mesas
 
   /// Dentro del editor en vivo: cambiar entre las 3 secciones del editor sin recargar el menú
-  /// (grupos/publish/collaborators). Si es null (Mesas/Pedidos), esas pestañas navegan al editor.
+  /// (grupos/publish/collaborators). Si es null, esas pestañas navegan al editor.
   final void Function(String id)? onEditorTab;
 
-  static const _tabs = [
+  List<(String, String, String)> get _tabs => [
     ('groups', 'Grupos de opciones', '/edit?tab=groups'),
     ('publish', 'Plan y visibilidad', '/edit?tab=publish'),
     ('collaborators', 'Colaboradores', '/edit?tab=collaborators'),
-    ('mesas', 'Mesas', '/mesas'),
-    ('pedidos', 'Pedidos', '/pedidos'),
+    ('atencion', nombreAtencion(atiendeMesas: atiendeMesas), '/cocina-y-mesas/cocina'),
   ];
 
   @override

@@ -51,7 +51,7 @@ class _RepartidorPageState extends State<RepartidorPage> {
   }
 
   Future<void> _cancelar(PedidoRepartidor item) async {
-    if (!await confirmar(context, confirmacionEstado['cancelado']!, cancelar: 'No, volver')) return;
+    if (!await confirmar(context, confirmacionCancelar, cancelar: 'No, volver')) return;
     _avisar(await _pedidos.cambiarEstado(item.pedido.codigo, 'cancelado'));
   }
 
