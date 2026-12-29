@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../../shared/app_colors.dart';
 import '../../../../../shared/responsive.dart';
+import '../../../../subscription/utils/cupo_plan.dart';
 import '../../models/public_menu_model.dart';
 import '../categorias/form_categorias.dart';
 import '../negocio/form_imagen.dart';
@@ -113,7 +114,7 @@ class _Marco extends StatelessWidget {
       );
 }
 
-class _FormularioSeccion extends StatelessWidget {
+class _FormularioSeccion extends StatefulWidget {
   const _FormularioSeccion({
     required this.seccion,
     required this.datos,
@@ -134,25 +135,41 @@ class _FormularioSeccion extends StatelessWidget {
   final VoidCallback onCerrar;
   final TemaPanel tema;
 
-  void _verPlan(BuildContext context) {
+  @override
+  State<_FormularioSeccion> createState() => _FormularioSeccionState();
+}
+
+class _FormularioSeccionState extends State<_FormularioSeccion> {
+  // el panel se abre con el menú de ese momento: si activa la prueba gratis, el cupo nuevo llega aquí
+  late LimitesPlan _limites = widget.menu.limites;
+
+  Future<void> _pruebaActivada(LimitesPlan nuevos) async {
+    setState(() => _limites = nuevos);
+    await widget.onRecargar();
+  }
+
+  void _verPlan() {
     final router = GoRouter.of(context);
-    onCerrar();
-    router.push('/menus/$menuCodigo/edit?tab=publish');
+    widget.onCerrar();
+    router.push('/menus/${widget.menuCodigo}/edit?tab=publish');
   }
 
   @override
   Widget build(BuildContext context) {
+    final _FormularioSeccion(:seccion, :datos, :menuCodigo, :menu, :onListo, :onRecargar, :onCerrar, :tema) = widget;
     final cupo = CupoMenu(
+      menuCodigo: menuCodigo,
       categorias: menu.categories,
       productos: menu.products,
-      limites: menu.limites,
-      onVerPlan: menu.esPropio ? () => _verPlan(context) : null,
+      limites: _limites,
+      onActivada: _pruebaActivada,
+      onVerPlan: menu.esPropio ? _verPlan : null,
     );
     if (seccion.startsWith('producto:') && datos is MenuProduct) {
       return FormParteProducto(
         seccion: seccion,
         menuCodigo: menuCodigo,
-        producto: datos! as MenuProduct,
+        producto: datos,
         categorias: menu.categories,
         cupo: cupo,
         onListo: onListo,
@@ -172,13 +189,13 @@ class _FormularioSeccion extends StatelessWidget {
           categoriaCodigo: menu.categoriaCodigo,
           onListo: onListo,
         ),
-      'categorias' => FormCategorias(menuCodigo: menuCodigo, onCambio: onRecargar),
+      'categorias' => FormCategorias(menuCodigo: menuCodigo, cupo: cupo, onCambio: onRecargar),
       'tema' => FormTema(actual: tema.actual, guardado: tema.guardado, onElegir: tema.onElegir, onCerrar: onCerrar),
       'producto-nuevo' => FormNuevoProducto(
           menuCodigo: menuCodigo,
           categorias: menu.categories,
           cupo: cupo,
-          categoriaInicial: datos is String ? datos as String : null,
+          categoriaInicial: datos is String ? datos : null,
           onListo: onListo,
         ),
       _ => const SizedBox.shrink(),

@@ -203,7 +203,7 @@ class _PublishLiveTabState extends State<PublishLiveTab> {
           ),
         ),
         const SizedBox(height: 12),
-        LimiteProductosCard(menu: widget.menu),
+        LimiteProductosCard(menu: widget.menu, onCambio: widget.onChanged),
         if (!widget.menu.publicado && !_canPublish) _requirementsCard(),
         if (!widget.menu.publicado && _canPublish)
           FilledButton.icon(

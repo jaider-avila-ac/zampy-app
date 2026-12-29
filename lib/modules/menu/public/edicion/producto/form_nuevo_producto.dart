@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../../services/live_editor_service.dart';
 import '../../../../../shared/app_colors.dart';
-import '../../../../subscription/components/aviso_cupo.dart';
-import '../../../../subscription/utils/cupo_productos.dart';
+import '../../../../subscription/utils/cupo_plan.dart';
 import '../../models/public_menu_model.dart';
 import '../comun/guardar.dart';
 import 'con_fotos.dart';
@@ -51,7 +50,7 @@ class _FormNuevoProductoState extends State<FormNuevoProducto> with GuardarSecci
 
   bool get _pideFoto => conFotos(categoriaPorId(widget.categorias, _categoria));
 
-  AvisoCupoProductos? get _aviso => widget.cupo.aviso(_categoria);
+  AvisoDeCupo? get _aviso => widget.cupo.avisoProducto(_categoria);
 
   // La foto es opcional aunque la categoría sea "con imágenes": sin foto, el menú muestra el logo como respaldo.
   bool get _listo =>
@@ -87,12 +86,13 @@ class _FormNuevoProductoState extends State<FormNuevoProducto> with GuardarSecci
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        widget.cupo.resumen(),
         SelectorCategoria(
           categorias: widget.categorias,
           valor: _categoria,
           onChanged: (c) => setState(() => _categoria = c),
         ),
-        if (aviso != null) AvisoCupo(aviso: aviso, texto: 'Ver mi plan', onAccion: widget.cupo.onVerPlan),
+        if (aviso != null) widget.cupo.tarjeta(aviso),
         if (_pideFoto)
           FotoProducto(
             foto: _foto,

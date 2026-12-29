@@ -1,4 +1,4 @@
-import '../../../subscription/utils/cupo_productos.dart';
+import '../../../subscription/utils/cupo_plan.dart';
 
 class LiveInfo {
   String name;
@@ -236,7 +236,7 @@ class LiveGroup {
 class LiveSubscription {
   final String estado;
   final String? tipoPlan;
-  final LimitesProductos limitesProductos;
+  final LimitesPlan limites;
   final int? limiteCategoriasTotal;
   final int? limiteColaboradores;
   final int? diasRestantes;
@@ -246,7 +246,7 @@ class LiveSubscription {
   const LiveSubscription({
     this.estado = '',
     this.tipoPlan,
-    this.limitesProductos = const LimitesProductos(),
+    this.limites = const LimitesPlan(),
     this.limiteCategoriasTotal,
     this.limiteColaboradores,
     this.diasRestantes,
@@ -259,7 +259,7 @@ class LiveSubscription {
     return LiveSubscription(
       estado: j['estado'] as String? ?? '',
       tipoPlan: j['tipoPlan'] as String?,
-      limitesProductos: LimitesProductos.fromJson(j),
+      limites: LimitesPlan.fromJson(j),
       limiteCategoriasTotal: (j['limiteCategoriasTotal'] as num?)?.toInt(),
       limiteColaboradores: (j['limiteColaboradores'] as num?)?.toInt(),
       diasRestantes: (j['diasRestantes'] as num?)?.toInt(),

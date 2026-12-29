@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import '../../../subscription/utils/cupo_productos.dart';
+import '../../../subscription/utils/cupo_plan.dart';
 
 import 'package:flutter/painting.dart' show Alignment;
 
@@ -560,7 +560,7 @@ class PublicMenuData {
   final Map<String, dynamic>? horario;
   final String? categoriaCodigo;
   final MenuUbicacion? ubicacion;
-  final LimitesProductos limites; // cupos del plan: solo vienen al editar
+  final LimitesPlan limites; // cupos del plan: solo vienen al editar
 
   const PublicMenuData({
     required this.info,
@@ -577,7 +577,7 @@ class PublicMenuData {
     this.horario,
     this.categoriaCodigo,
     this.ubicacion,
-    this.limites = const LimitesProductos(),
+    this.limites = const LimitesPlan(),
   });
 
   PublicMenuData copyWithTheme(MenuTheme newTheme) => PublicMenuData(
@@ -682,7 +682,7 @@ class PublicMenuData {
       categoriaCodigo: (root['categoriaCodigo'] ?? root['categoria'])
           ?.toString(),
       ubicacion: ubicacion == null ? null : MenuUbicacion.fromJson(ubicacion),
-      limites: LimitesProductos.fromJson(asMap(root['subscription'])),
+      limites: LimitesPlan.fromJson(asMap(root['subscription'])),
     );
   }
 

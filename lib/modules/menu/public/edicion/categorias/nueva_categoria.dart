@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../shared/app_colors.dart';
+import '../../../../subscription/utils/cupo_plan.dart';
+import '../../../editor/live/editor_models.dart';
 import '../comun/guardar.dart';
+import '../producto/cupo_menu.dart';
 
 // Equivalente a src/modules/menu/public/edicion/categorias/NuevaCategoria.jsx en React.
 
 /// Crear una categoría: nombre y si sus productos llevan foto.
 class NuevaCategoria extends StatefulWidget {
-  const NuevaCategoria({super.key, required this.onCrear, required this.creando, required this.bloqueado});
+  const NuevaCategoria({super.key, required this.categorias, required this.cupo, required this.onCrear, required this.creando, required this.bloqueado});
+
+  /// Las que ya hay, para saber si cabe otra.
+  final List<LiveCategory> categorias;
+  final CupoMenu cupo;
 
   /// Devuelve true si se creó.
   final Future<bool> Function(String nombre, String tipo) onCrear;
@@ -31,6 +38,13 @@ class _NuevaCategoriaState extends State<NuevaCategoria> {
   Future<void> _crear() async {
     if (await widget.onCrear(_nombre.text, _tipo)) _nombre.clear();
   }
+
+  AvisoDeCupo? get _aviso => avisoCupoCategorias(
+        widget.cupo.limites,
+        conFotos: widget.categorias.where((c) => c.tipoContenido != 'sin_imagenes').length,
+        total: widget.categorias.length,
+        vaConFoto: _tipo == 'con_imagenes',
+      );
 
   @override
   Widget build(BuildContext context) => Container(
@@ -56,10 +70,11 @@ class _NuevaCategoriaState extends State<NuevaCategoria> {
               onSelectionChanged: (s) => setState(() => _tipo = s.first),
             ),
             const SizedBox(height: 12),
+            if (_aviso case final aviso?) widget.cupo.tarjeta(aviso),
             BotonGuardar(
               texto: 'Crear categoría',
               guardando: widget.creando,
-              onPressed: _nombre.text.trim().isEmpty || widget.bloqueado ? null : _crear,
+              onPressed: _nombre.text.trim().isEmpty || _aviso != null || widget.bloqueado ? null : _crear,
             ),
           ],
         ),

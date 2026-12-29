@@ -1,4 +1,5 @@
 
+import '../modules/subscription/utils/cupo_plan.dart';
 import '../../../services/api_client.dart';
 import '../../../services/menu_editor_service.dart';
 import '../modules/menu/editor/live/editor_models.dart';
@@ -154,6 +155,12 @@ class LiveEditorService {
       '/api/v1/menus/$codigo/publish',
       query: {if (trial) 'trial': 'true'},
     );
+  }
+
+  /// Más cupo para armar un menú sin publicar; los días de la prueba empiezan al publicar. Devuelve el cupo nuevo.
+  static Future<LimitesPlan> activarPrueba(String codigo) async {
+    final data = await ApiClient.instance.post('/api/v1/menus/$codigo/activar-prueba');
+    return LiveMenu.fromJson(Map<String, dynamic>.from(data as Map)).subscription.limites;
   }
 
   static Future<void> unpublish(String codigo) async {

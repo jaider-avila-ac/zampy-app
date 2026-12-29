@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../../shared/app_colors.dart';
 import '../comun/guardar.dart';
+import '../producto/cupo_menu.dart';
 import 'categorias_edicion.dart';
 import 'fila_categoria.dart';
 import 'nueva_categoria.dart';
@@ -10,9 +11,10 @@ import 'nueva_categoria.dart';
 
 /// Categorías en el propio menú: la lista (con su orden sin guardar) y crear una nueva.
 class FormCategorias extends StatefulWidget {
-  const FormCategorias({super.key, required this.menuCodigo, required this.onCambio});
+  const FormCategorias({super.key, required this.menuCodigo, required this.cupo, required this.onCambio});
 
   final String menuCodigo;
+  final CupoMenu cupo;
   final Future<void> Function() onCambio;
 
   @override
@@ -66,6 +68,7 @@ class _FormCategoriasState extends State<FormCategorias> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        widget.cupo.resumen(categorias: lista.length),
         if (lista.isEmpty)
           const Padding(
             padding: EdgeInsets.only(bottom: 12),
@@ -101,7 +104,7 @@ class _FormCategoriasState extends State<FormCategorias> {
             ),
           ),
         const SizedBox(height: 12),
-        NuevaCategoria(onCrear: _c.crear, creando: _c.ocupado == 'nueva', bloqueado: _c.bloqueado),
+        NuevaCategoria(categorias: lista, cupo: widget.cupo, onCrear: _c.crear, creando: _c.ocupado == 'nueva', bloqueado: _c.bloqueado),
       ],
     );
   }

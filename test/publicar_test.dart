@@ -60,7 +60,7 @@ void main() {
 
   group('límite de productos', () {
     Future<void> montar(WidgetTester tester, Map<String, dynamic> j) => tester.pumpWidget(
-      MaterialApp(home: Scaffold(body: LimiteProductosCard(menu: LiveMenu.fromJson(j)))),
+      MaterialApp(home: Scaffold(body: LimiteProductosCard(menu: LiveMenu.fromJson(j), onCambio: () async {}))),
     );
     Map<String, dynamic> sub({int limite = 2, int extra = 0, String plan = 'basico'}) => {
       'estado': 'ACTIVE',
