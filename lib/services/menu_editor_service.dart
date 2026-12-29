@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'api.dart';
 import 'api_client.dart';
@@ -229,32 +228,6 @@ class MenuEditorService {
       'codigo': codigo,
     });
     return (data ?? {}) as Map<String, dynamic>;
-  }
-
-  // ── Imágenes ──────────────────────────────────────────────────────────────
-
-  // Sube una imagen como multipart. tipo: 'logo' | 'banner' | 'producto'
-  // Retorna la URL pública, o null si falla (el usuario puede escribir URL manual).
-  static Future<String?> uploadImage(
-    int menuId,
-    File imageFile,
-    String tipo,
-  ) async {
-    try {
-      final token = ApiClient.instance.token;
-      final uri = Uri.parse('$kApiBase/api/v1/menus/$menuId/upload');
-      final req = http.MultipartRequest('POST', uri);
-      if (token != null) req.headers['Authorization'] = 'Bearer $token';
-      req.fields['tipo'] = tipo;
-      req.files.add(await http.MultipartFile.fromPath('file', imageFile.path));
-      final streamed = await req.send().timeout(const Duration(seconds: 60));
-      if (streamed.statusCode < 200 || streamed.statusCode >= 300) return null;
-      final body = await streamed.stream.bytesToString();
-      final json = jsonDecode(body) as Map<String, dynamic>;
-      return json['url'] as String?;
-    } catch (_) {
-      return null;
-    }
   }
 }
 

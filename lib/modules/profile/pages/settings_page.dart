@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../context/auth_context.dart';
 import '../../../shared/app_colors.dart';
 import '../../../shared/app_header.dart';
+import '../../../shared/avisos.dart';
 import '../../../components/layout/sidebar.dart';
 import '../hooks/use_settings.dart';
 import '../../../services/notificaciones_locales.dart';
@@ -276,17 +277,12 @@ class _DeleteAccountDialog extends StatelessWidget {
               ? null
               : () async {
                   final nav = Navigator.of(context);
-                  final messenger = ScaffoldMessenger.of(context);
                   final err = await ctrl.confirmarEliminacion();
                   if (err == null) {
                     nav.pop();
                     await ctrl.cerrarSesion();
-                  } else {
-                    messenger.showSnackBar(SnackBar(
-                      content: Text(err),
-                      backgroundColor: AppColors.kRed,
-                      behavior: SnackBarBehavior.floating,
-                    ));
+                  } else if (context.mounted) {
+                    avisar(context, err, error: true);
                   }
                 },
           child: ctrl.deletingAccount

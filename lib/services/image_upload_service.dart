@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
@@ -26,34 +25,16 @@ class ImageUploadService {
     return null;
   }
 
-  static Future<String> upload(
-    File file,
-    String folder, {
-    String field = 'file',
-  }) async {
-    final token = ApiClient.instance.token;
-    if (token == null) throw Exception('Sesión expirada');
-
-    final uri = Uri.parse(
-      '$kApiBase/api/v1/images/upload',
-    ).replace(queryParameters: {'folder': folder});
-    final request = http.MultipartRequest('POST', uri);
-    request.headers['Authorization'] = 'Bearer $token';
-    request.files.add(await http.MultipartFile.fromPath(field, file.path));
-
-    final streamed = await request.send().timeout(const Duration(seconds: 60));
-    final body = await streamed.stream.bytesToString();
-    if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
-      String msg = 'Error al subir imagen (${streamed.statusCode})';
-      try {
-        msg = (jsonDecode(body) as Map)['message'] as String? ?? msg;
-      } catch (_) {}
-      throw Exception(msg);
-    }
-    final data = jsonDecode(body) as Map<String, dynamic>;
-    final url = data['url'] as String?;
+  static Future<String> upload(File file, String folder) async {
+    final data = await ApiClient.instance.enviarFormulario(
+      'POST',
+      '/api/v1/images/upload',
+      query: {'folder': folder},
+      archivo: file,
+    );
+    final url = data is Map ? data['url'] as String? : null;
     if (url == null || url.isEmpty) {
-      throw Exception('El servidor no devolvió la URL de la imagen.');
+      throw const ApiException('El servidor no devolvió la URL de la imagen.');
     }
     return url;
   }

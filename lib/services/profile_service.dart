@@ -1,9 +1,5 @@
-import 'dart:convert';
 import 'dart:io';
 
-import 'package:http/http.dart' as http;
-
-import 'api.dart';
 import 'api_client.dart';
 
 // Equivalente a authService.updateProfile/changePassword/getAccountDeleteCode/deleteAccount
@@ -22,38 +18,13 @@ class ProfileService {
     required String apellido,
     File? fotoFile,
   }) async {
-    Future<http.StreamedResponse> send() async {
-      final token = ApiClient.instance.token;
-      if (token == null) throw Exception('Sesión no válida');
-      final req =
-          http.MultipartRequest(
-              'PUT',
-              Uri.parse('$kApiBase/api/v1/user/profile'),
-            )
-            ..headers['Authorization'] = 'Bearer $token'
-            ..fields['nombre'] = nombre
-            ..fields['apellido'] = apellido;
-      if (fotoFile != null) {
-        req.files.add(await http.MultipartFile.fromPath('foto', fotoFile.path));
-      }
-      return req.send().timeout(const Duration(seconds: 30));
-    }
-
-    var streamed = await send();
-    if (streamed.statusCode == 401 &&
-        (await ApiClient.instance.refreshHandler?.call() ?? false)) {
-      streamed = await send();
-    }
-    final body = await streamed.stream.bytesToString();
-    Map<String, dynamic> data = {};
-    try {
-      data = _asMap(jsonDecode(body));
-    } catch (_) {}
-
-    if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
-      throw Exception(data['message'] as String? ?? 'Error al guardar perfil');
-    }
-    return data;
+    return _asMap(await ApiClient.instance.enviarFormulario(
+      'PUT',
+      '/api/v1/user/profile',
+      campos: {'nombre': nombre, 'apellido': apellido},
+      campoArchivo: 'foto',
+      archivo: fotoFile,
+    ));
   }
 
   // PUT /api/v1/user/me/password — 401 con mensaje = contraseña actual incorrecta

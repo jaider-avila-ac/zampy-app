@@ -4,6 +4,7 @@ import 'package:flutter/material.dart' hide MenuTheme;
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../../../shared/avisos.dart';
 import '../../../../shared/enlaces.dart';
 import '../models/public_menu_model.dart';
 
@@ -83,9 +84,7 @@ class _ShareModalState extends State<ShareModal> {
       ], subject: 'QR Menú digital');
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No se pudo descargar el QR')),
-        );
+        avisar(context, 'No se pudo descargar el QR', error: true);
       }
     }
     if (mounted) setState(() => _downloading = false);

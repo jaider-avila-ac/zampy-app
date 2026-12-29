@@ -1,20 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../shared/app_colors.dart';
+import '../../../../../shared/avisos.dart';
+
+export '../../../../../shared/avisos.dart' show avisar;
 
 // Equivalente a src/modules/menu/public/edicion/hooks/useGuardar.js en React.
 
 String mensajeError(Object e) {
   final m = e.toString().replaceFirst('Exception: ', '');
   return m.isEmpty ? 'Intenta de nuevo.' : m;
-}
-
-void avisar(BuildContext context, String mensaje, {bool error = false}) {
-  ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-    content: Text(mensaje),
-    backgroundColor: error ? AppColors.kRed : AppColors.kBlue,
-    behavior: SnackBarBehavior.floating,
-  ));
 }
 
 /// Guarda una sección del menú desde un formulario: avisa el resultado y, si salió bien, llama a onListo (recargar el

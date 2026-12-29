@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
+import 'package:mime/mime.dart';
 
 import 'api.dart';
 import 'device_info_service.dart';
@@ -23,6 +26,7 @@ class ApiClient {
   static final ApiClient instance = ApiClient._();
 
   static const _timeout = Duration(seconds: 20);
+  static const _timeoutArchivo = Duration(seconds: 60);
 
   String? Function()? tokenProvider;
 
@@ -118,6 +122,50 @@ class ApiClient {
 
     await alResponder?.call(response.headers);
     return _decode(response);
+  }
+
+  /// Envía un formulario con un archivo opcional. El archivo va con su tipo (image/png, image/webp…), leído de su
+  /// contenido: sin él, el servidor lo rechaza. Si la sesión venció, la renueva y reintenta una vez.
+  Future<dynamic> enviarFormulario(
+    String method,
+    String path, {
+    Map<String, String>? query,
+    Map<String, String> campos = const {},
+    String campoArchivo = 'file',
+    File? archivo,
+  }) async {
+    final uri = Uri.parse('$kApiBase$path').replace(queryParameters: query);
+    final bytes = await archivo?.readAsBytes();
+
+    Future<http.Response> enviar() async {
+      final clave = token;
+      if (clave == null) throw const ApiException('Tu sesión venció. Vuelve a iniciar sesión.', status: 401);
+      final peticion = http.MultipartRequest(method, uri)
+        ..headers['Authorization'] = 'Bearer $clave'
+        ..fields.addAll(campos);
+      if (archivo != null && bytes != null) {
+        final tipo = lookupMimeType(archivo.path, headerBytes: bytes);
+        peticion.files.add(http.MultipartFile.fromBytes(
+          campoArchivo,
+          bytes,
+          filename: archivo.uri.pathSegments.last,
+          contentType: tipo == null ? null : MediaType.parse(tipo),
+        ));
+      }
+      try {
+        return await peticion.send().then(http.Response.fromStream).timeout(_timeoutArchivo);
+      } on TimeoutException {
+        throw const ApiException('No se pudo conectar. Inténtalo de nuevo.');
+      } on http.ClientException {
+        throw const ApiException('No se pudo conectar. Inténtalo de nuevo.');
+      }
+    }
+
+    var respuesta = await enviar();
+    if (respuesta.statusCode == 401 && (await refreshHandler?.call() ?? false)) {
+      respuesta = await enviar();
+    }
+    return _decode(respuesta);
   }
 
   Future<http.Response> _send(
