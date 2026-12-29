@@ -1,30 +1,16 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
 import 'api.dart';
-
-const _storage = FlutterSecureStorage(
-  aOptions: AndroidOptions(encryptedSharedPreferences: true),
-);
+import 'api_client.dart';
 
 class ImageUploadService {
   ImageUploadService._();
 
   static const allowedExtensions = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
   static const maxSizeMb = 5;
-
-  static Future<String?> _token() async {
-    try {
-      final raw = await _storage.read(key: 'auth');
-      if (raw == null) return null;
-      return (jsonDecode(raw) as Map<String, dynamic>)['token'] as String?;
-    } catch (_) {
-      return null;
-    }
-  }
 
   /// Devuelve un mensaje de error o null si el archivo sirve.
   static String? validate(File file) {
@@ -45,7 +31,7 @@ class ImageUploadService {
     String folder, {
     String field = 'file',
   }) async {
-    final token = await _token();
+    final token = ApiClient.instance.token;
     if (token == null) throw Exception('Sesión expirada');
 
     final uri = Uri.parse(
@@ -74,7 +60,7 @@ class ImageUploadService {
 
   static Future<void> delete(String url) async {
     try {
-      final token = await _token();
+      final token = ApiClient.instance.token;
       if (token == null) return;
       final uri = Uri.parse(
         '$kApiBase/api/v1/images',

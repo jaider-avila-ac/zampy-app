@@ -25,8 +25,22 @@ class ApiClient {
   static const _timeout = Duration(seconds: 20);
 
   String? Function()? tokenProvider;
+
+  /// Renueva la sesión; si el servidor la rechaza, la cierra. Devuelve si quedó renovada.
   Future<bool> Function()? refreshHandler;
   Future<void> Function()? onAuthExpired;
+
+  /// La clave de la sesión abierta, o null. Todos los servicios la piden aquí: nadie más la lee del teléfono.
+  String? get token {
+    final t = tokenProvider?.call();
+    return t == null || t.isEmpty ? null : t;
+  }
+
+  /// Encabezados de una petición JSON con la sesión, si hay.
+  Map<String, String> get cabecerasSesion => {
+    'Content-Type': 'application/json',
+    if (token case final t?) 'Authorization': 'Bearer $t',
+  };
 
   Future<dynamic> get(
     String path, {
@@ -99,8 +113,6 @@ class ApiClient {
           extraHeaders: headers,
           auth: auth,
         );
-      } else {
-        await onAuthExpired?.call();
       }
     }
 
@@ -129,10 +141,7 @@ class ApiClient {
     };
     if (body != null) headers['Content-Type'] = 'application/json';
 
-    final token = auth ? tokenProvider?.call() : null;
-    if (token != null && token.isNotEmpty) {
-      headers['Authorization'] = 'Bearer $token';
-    }
+    if (auth && token != null) headers['Authorization'] = 'Bearer $token';
 
     try {
       switch (method) {

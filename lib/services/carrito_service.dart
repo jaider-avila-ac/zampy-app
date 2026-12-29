@@ -6,10 +6,7 @@ import 'api_client.dart';
 class CarritoService {
   CarritoService._();
 
-  static bool get _conSesion {
-    final t = ApiClient.instance.tokenProvider?.call();
-    return t != null && t.isNotEmpty;
-  }
+  static bool get _conSesion => ApiClient.instance.token != null;
 
   /// Ítems guardados (`contenido`) o lista vacía.
   static Future<List<Map<String, dynamic>>> get(String menuCodigo) async {

@@ -23,8 +23,8 @@ class ProfileService {
     File? fotoFile,
   }) async {
     Future<http.StreamedResponse> send() async {
-      final token = ApiClient.instance.tokenProvider?.call();
-      if (token == null || token.isEmpty) throw Exception('Sesión no válida');
+      final token = ApiClient.instance.token;
+      if (token == null) throw Exception('Sesión no válida');
       final req =
           http.MultipartRequest(
               'PUT',

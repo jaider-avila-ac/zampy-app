@@ -85,14 +85,24 @@ class AuthContext extends ChangeNotifier {
 
   Future<bool> _refreshSession() async {
     final refresh = _refreshToken;
-    if (refresh == null || refresh.isEmpty) return false;
+    if (refresh == null || refresh.isEmpty) {
+      await forceLogout();
+      return false;
+    }
 
     try {
       final data = await AuthService.refreshToken(refresh);
+      // salió de la cuenta mientras se renovaba: la clave nueva se anula, no se vuelve a entrar
+      if (_refreshToken != refresh) {
+        final nueva = data['token'] as String?;
+        if (nueva != null) await AuthService.logout(nueva);
+        return false;
+      }
       await login(data);
       return true;
-    } catch (_) {
-      await forceLogout();
+    } on AuthServiceException catch (e) {
+      // solo si el servidor rechaza la sesión; sin conexión se conserva
+      if (e.status == 401 && _refreshToken == refresh) await forceLogout();
       return false;
     }
   }

@@ -1,15 +1,9 @@
-import 'dart:convert';
 
 import 'package:flutter/material.dart' hide MenuTheme;
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../../../services/api_client.dart';
 import '../../../../services/themes_catalog_service.dart';
 import '../models/public_menu_model.dart';
-
-const _storage = FlutterSecureStorage(
-  aOptions: AndroidOptions(encryptedSharedPreferences: true),
-);
 
 // Equivalente a src/modules/menu/public/hooks/usePublicMenu.js en React
 
@@ -83,7 +77,7 @@ class UsePublicMenu extends ChangeNotifier {
         _esEditor = true;
       } else if (slug != null && slug.isNotEmpty) {
         _slug = slug;
-        final hasSession = await _hasSession();
+        final hasSession = ApiClient.instance.token != null;
         if (hasSession && !staffMode) {
           final acceso = await _getAcceso(slug);
           if (acceso?['puedeEditar'] == true) {
@@ -114,18 +108,6 @@ class UsePublicMenu extends ChangeNotifier {
 
     _loading = false;
     notifyListeners();
-  }
-
-  Future<bool> _hasSession() async {
-    try {
-      final raw = await _storage.read(key: 'auth');
-      if (raw == null) return false;
-      final token =
-          (jsonDecode(raw) as Map<String, dynamic>)['token'] as String?;
-      return token != null && token.isNotEmpty;
-    } catch (_) {
-      return false;
-    }
   }
 
   Future<Map<String, dynamic>?> _getAcceso(String slug) async {

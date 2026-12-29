@@ -17,7 +17,7 @@ class MesaEnVivo {
   bool _cerrado = false;
 
   Future<void> abrir() async {
-    final token = ApiClient.instance.tokenProvider?.call();
+    final token = ApiClient.instance.token;
     final clave = await ClaveMesa.encabezados();
     if (_cerrado) return;
     _cliente = StompClient(

@@ -1,27 +1,9 @@
 import 'dart:convert';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'api.dart';
+import 'api_client.dart';
 
 // Equivalente a src/services/interaccionService.js en React
-
-const _storage = FlutterSecureStorage(
-  aOptions: AndroidOptions(encryptedSharedPreferences: true),
-);
-
-Future<Map<String, String>> _authHeaders() async {
-  try {
-    final raw = await _storage.read(key: 'auth');
-    if (raw == null) return {'Content-Type': 'application/json'};
-    final token = (jsonDecode(raw) as Map<String, dynamic>)['token'] as String?;
-    return {
-      'Content-Type': 'application/json',
-      if (token != null) 'Authorization': 'Bearer $token',
-    };
-  } catch (_) {
-    return {'Content-Type': 'application/json'};
-  }
-}
 
 class ResenasPage {
   final List<dynamic> items;
@@ -67,7 +49,7 @@ class InteraccionService {
   // POST /api/v1/interacciones/menu/:slug/me-encanta
   static Future<Map<String, dynamic>?> toggleEncanta(String slug) async {
     try {
-      final headers = await _authHeaders();
+      final headers = ApiClient.instance.cabecerasSesion;
       final res = await http
           .post(
             Uri.parse('$kApiBase/api/v1/interacciones/menu/$slug/me-encanta'),
@@ -85,7 +67,7 @@ class InteraccionService {
   // GET /api/v1/interacciones/mis-encantados
   static Future<List<String>> misEncantados() async {
     try {
-      final headers = await _authHeaders();
+      final headers = ApiClient.instance.cabecerasSesion;
       if (!headers.containsKey('Authorization')) return [];
       final res = await http
           .get(
@@ -104,7 +86,7 @@ class InteraccionService {
   // GET /api/v1/interacciones/mis-productos-encantados
   static Future<List<String>> misProductosEncantados() async {
     try {
-      final headers = await _authHeaders();
+      final headers = ApiClient.instance.cabecerasSesion;
       if (!headers.containsKey('Authorization')) return [];
       final res = await http
           .get(
@@ -128,7 +110,7 @@ class InteraccionService {
     String codigo,
   ) async {
     try {
-      final headers = await _authHeaders();
+      final headers = ApiClient.instance.cabecerasSesion;
       final res = await http
           .post(
             Uri.parse(
@@ -178,7 +160,7 @@ class InteraccionService {
   // GET /api/v1/interacciones/menu/:slug/resenas?despues= (con auth — esPropia)
   static Future<ResenasPage> misResenas(String slug, {String? despues}) async {
     try {
-      final headers = await _authHeaders();
+      final headers = ApiClient.instance.cabecerasSesion;
       final uri = Uri.parse('$kApiBase/api/v1/interacciones/menu/$slug/resenas')
           .replace(
             queryParameters: despues == null || despues.isEmpty
@@ -201,7 +183,7 @@ class InteraccionService {
     String texto,
   ) async {
     try {
-      final headers = await _authHeaders();
+      final headers = ApiClient.instance.cabecerasSesion;
       final res = await http
           .post(
             Uri.parse('$kApiBase/api/v1/interacciones/menu/$slug/resena'),
@@ -227,7 +209,7 @@ class InteraccionService {
   // DELETE /api/v1/interacciones/menu/:slug/resena
   static Future<void> eliminarResena(String slug) async {
     try {
-      final headers = await _authHeaders();
+      final headers = ApiClient.instance.cabecerasSesion;
       await http
           .delete(
             Uri.parse('$kApiBase/api/v1/interacciones/menu/$slug/resena'),
@@ -240,7 +222,7 @@ class InteraccionService {
   // GET /api/v1/interacciones/menu/:slug/me-encanta (estado del usuario actual)
   static Future<Map<String, dynamic>?> estadoEncanta(String slug) async {
     try {
-      final headers = await _authHeaders();
+      final headers = ApiClient.instance.cabecerasSesion;
       if (!headers.containsKey('Authorization')) return null;
       final res = await http
           .get(
@@ -262,7 +244,7 @@ class InteraccionService {
     int estrellas,
   ) async {
     try {
-      final headers = await _authHeaders();
+      final headers = ApiClient.instance.cabecerasSesion;
       final res = await http
           .post(
             Uri.parse(
@@ -286,7 +268,7 @@ class InteraccionService {
     String prodId,
   ) async {
     try {
-      final headers = await _authHeaders();
+      final headers = ApiClient.instance.cabecerasSesion;
       if (!headers.containsKey('Authorization')) return null;
       final res = await http
           .get(
@@ -306,7 +288,7 @@ class InteraccionService {
   // GET /api/v1/notificaciones/sin-leer
   static Future<int> getSinLeer() async {
     try {
-      final headers = await _authHeaders();
+      final headers = ApiClient.instance.cabecerasSesion;
       if (!headers.containsKey('Authorization')) return 0;
       final res = await http
           .get(
@@ -329,7 +311,7 @@ class InteraccionService {
     String? despues,
     int? limite,
   }) async {
-    final headers = await _authHeaders();
+    final headers = ApiClient.instance.cabecerasSesion;
     if (!headers.containsKey('Authorization')) {
       throw Exception('Sesión expirada');
     }
@@ -357,7 +339,7 @@ class InteraccionService {
 
   // PUT /api/v1/notificaciones/:codigo/leida
   static Future<void> marcarLeida(String id) async {
-    final headers = await _authHeaders();
+    final headers = ApiClient.instance.cabecerasSesion;
     if (!headers.containsKey('Authorization')) {
       throw Exception('Sesión expirada');
     }
@@ -378,7 +360,7 @@ class InteraccionService {
 
   // PUT /api/v1/notificaciones/leer-todas
   static Future<void> marcarTodasLeidas() async {
-    final headers = await _authHeaders();
+    final headers = ApiClient.instance.cabecerasSesion;
     final res = await http
         .put(
           Uri.parse('$kApiBase/api/v1/notificaciones/leer-todas'),
@@ -397,7 +379,7 @@ class InteraccionService {
   // DELETE /api/v1/notificaciones/:id
   static Future<void> eliminarNotificacion(String id) async {
     try {
-      final headers = await _authHeaders();
+      final headers = ApiClient.instance.cabecerasSesion;
       await http
           .delete(
             Uri.parse('$kApiBase/api/v1/notificaciones/$id'),

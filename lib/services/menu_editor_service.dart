@@ -1,39 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'api.dart';
+import 'api_client.dart';
 
 // Equivalente a src/services/menuService.js + colaboracionService.js en React
 // Todas las llamadas de edición de menús requieren autenticación.
-
-const _storage = FlutterSecureStorage(
-  aOptions: AndroidOptions(encryptedSharedPreferences: true),
-);
-
-Future<Map<String, String>> _authHeaders() async {
-  try {
-    final raw = await _storage.read(key: 'auth');
-    if (raw == null) return {'Content-Type': 'application/json'};
-    final token = (jsonDecode(raw) as Map<String, dynamic>)['token'] as String?;
-    return {
-      'Content-Type': 'application/json',
-      if (token != null) 'Authorization': 'Bearer $token',
-    };
-  } catch (_) {
-    return {'Content-Type': 'application/json'};
-  }
-}
-
-Future<String?> _getToken() async {
-  try {
-    final raw = await _storage.read(key: 'auth');
-    if (raw == null) return null;
-    return (jsonDecode(raw) as Map<String, dynamic>)['token'] as String?;
-  } catch (_) {
-    return null;
-  }
-}
 
 Future<dynamic> _req(
   String method,
@@ -41,7 +13,7 @@ Future<dynamic> _req(
   Map<String, dynamic>? body,
   Map<String, String>? extra,
 ]) async {
-  final headers = await _authHeaders();
+  final headers = ApiClient.instance.cabecerasSesion;
   if (extra != null) headers.addAll(extra);
   final uri = Uri.parse('$kApiBase$path');
   final http.Response res;
@@ -138,7 +110,7 @@ class MenuEditorService {
   }
 
   static Future<void> deleteMenu(int id, String code) async {
-    final headers = await _authHeaders();
+    final headers = ApiClient.instance.cabecerasSesion;
     headers['X-Delete-Code'] = code;
     final uri = Uri.parse('$kApiBase/api/v1/menus/$id');
     final res = await http
@@ -232,7 +204,7 @@ class MenuEditorService {
   }
 
   static Future<void> eliminarColaborador(int menuId, int userId) async {
-    final headers = await _authHeaders();
+    final headers = ApiClient.instance.cabecerasSesion;
     final uri = Uri.parse(
       '$kApiBase/api/v1/menus/$menuId/colaboradores/$userId',
     );
@@ -269,7 +241,7 @@ class MenuEditorService {
     String tipo,
   ) async {
     try {
-      final token = await _getToken();
+      final token = ApiClient.instance.token;
       final uri = Uri.parse('$kApiBase/api/v1/menus/$menuId/upload');
       final req = http.MultipartRequest('POST', uri);
       if (token != null) req.headers['Authorization'] = 'Bearer $token';

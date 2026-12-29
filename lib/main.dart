@@ -31,7 +31,7 @@ void main() async {
   await NotificacionesLocales.init();
   await SonidoAvisos.init();
   final auth = AuthContext();
-  auth.init();
+  await auth.init();   // la sesión lista antes de la primera petición
 
   runApp(
     MultiProvider(

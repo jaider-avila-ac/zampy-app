@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
 import '../modules/dashboard/models/dashboard_models.dart';
@@ -12,30 +11,12 @@ import 'app_cache.dart';
 // colaboracionService.misColaboraciones en React. Todas las rutas usan el
 // código público del menú, nunca un id numérico.
 
-const _storage = FlutterSecureStorage(
-  aOptions: AndroidOptions(encryptedSharedPreferences: true),
-);
-
-Future<Map<String, String>> _authHeaders() async {
-  try {
-    final raw = await _storage.read(key: 'auth');
-    if (raw == null) return {'Content-Type': 'application/json'};
-    final token = (jsonDecode(raw) as Map<String, dynamic>)['token'] as String?;
-    return {
-      'Content-Type': 'application/json',
-      if (token != null) 'Authorization': 'Bearer $token',
-    };
-  } catch (_) {
-    return {'Content-Type': 'application/json'};
-  }
-}
-
 Future<dynamic> _req(
   String method,
   String path, {
   Map<String, String>? extraHeaders,
 }) async {
-  final headers = await _authHeaders();
+  final headers = ApiClient.instance.cabecerasSesion;
   if (extraHeaders != null) headers.addAll(extraHeaders);
   if (!headers.containsKey('Authorization')) {
     throw Exception('Sesión expirada');
