@@ -756,9 +756,7 @@ class _FeaturedRow extends StatelessWidget {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                product.hasPromo
-                                    ? '\$${product.promoPrice!.toStringAsFixed(0)}'
-                                    : '\$${product.price.toStringAsFixed(0)}',
+                                fmtPrecio(product.hasPromo ? product.promoPrice : product.price),
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w800,

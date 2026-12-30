@@ -731,7 +731,7 @@ class _DemoBanner extends StatelessWidget {
                       ),
                       SizedBox(width: 4),
                       Text(
-                        'Menu de ejemplo',
+                        'Menú de ejemplo',
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 10,
@@ -813,7 +813,7 @@ class _DiscoverHeader extends StatelessWidget {
         ),
         SizedBox(height: 2),
         Text(
-          'Menús y platos cerca de ti',
+          'Encuentra menús y platos',
           style: TextStyle(fontSize: 13, color: AppColors.kTextMuted),
         ),
       ],
