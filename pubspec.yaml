@@ -34,9 +34,6 @@ dependencies:
   # SVG
   flutter_svg: ^2.0.10+1
 
-  # Geolocalización
-  geolocator: ^14.0.2
-
   # Compartir contenido con otras apps (sistema share sheet)
   share_plus: ^10.0.2
 
@@ -45,9 +42,6 @@ dependencies:
 
   # WebSocket STOMP — equivalente a @stomp/stompjs en React
   stomp_dart_client: ^0.4.4
-
-  # Permisos del sistema (notificaciones, etc.)
-  permission_handler: ^11.3.1
 
   # Selector de imágenes desde galería/cámara
   image_picker: ^1.1.2
