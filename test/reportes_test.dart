@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart' hide MenuTheme;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zammpy_app/modules/auth/components/acepta_terminos.dart';
+import 'package:zammpy_app/modules/auth/components/casilla_terminos.dart';
 import 'package:zammpy_app/modules/menu/public/components/resena_card.dart';
 import 'package:zammpy_app/modules/menu/public/models/public_menu_model.dart';
 import 'package:zammpy_app/modules/menu/public/models/review_model.dart';
@@ -65,8 +65,8 @@ void main() {
   });
 
   testWidgets('los Términos caben en un teléfono pequeño', (tester) async {
-    await _montar(tester, const AceptaTerminos(), ancho: 300);
+    await _montar(tester, CasillaTerminos(marcada: false, onCambiar: (_) {}), ancho: 300);
     expect(tester.takeException(), isNull);
-    expect(find.text('Términos y condiciones'), findsOneWidget);
+    expect(find.textContaining('Términos y condiciones', findRichText: true), findsOneWidget);
   });
 }

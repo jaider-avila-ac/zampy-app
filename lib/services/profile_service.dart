@@ -47,6 +47,9 @@ class ProfileService {
     }
   }
 
+  // PUT /api/v1/user/me/terminos — acepta los Términos y la Política vigentes
+  static Future<void> aceptarTerminos() => ApiClient.instance.put('/api/v1/user/me/terminos');
+
   // PUT /api/v1/user/me/location → { ok, ubicacion }
   static Future<Map<String, dynamic>?> saveLocation(
     String municipioCodigo,

@@ -4,11 +4,9 @@ import 'package:provider/provider.dart';
 
 import '../../../context/auth_context.dart';
 import '../../../services/auth_redirect.dart';
-import '../../../services/google_auth_service.dart';
 import '../../../shared/app_colors.dart';
-import '../components/acepta_terminos.dart';
 import '../components/auth_layout.dart';
-import '../components/google_icon.dart';
+import '../components/boton_google.dart';
 import '../hooks/use_login_form.dart';
 
 // Equivalente al panel derecho (mobile) de AuthLayout + LoginPage.jsx en React
@@ -225,9 +223,7 @@ class _LoginView extends StatelessWidget {
           const SizedBox(height: 24),
           const _Divider(),
           const SizedBox(height: 20),
-          _GoogleButton(loading: form.loading),
-          const SizedBox(height: 16),
-          const AceptaTerminos(),
+          BotonGoogle(deshabilitado: form.loading),
           const SizedBox(height: 24),
           Center(
             child: Wrap(
@@ -407,72 +403,5 @@ class _Divider extends StatelessWidget {
         const Expanded(child: Divider(color: Color(0xFFE2E8F0))),
       ],
     );
-  }
-}
-
-// ── Botón de Google ───────────────────────────────────────────────────────────
-class _GoogleButton extends StatefulWidget {
-  const _GoogleButton({required this.loading});
-  final bool loading;
-
-  @override
-  State<_GoogleButton> createState() => _GoogleButtonState();
-}
-
-class _GoogleButtonState extends State<_GoogleButton> {
-  bool _busy = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDisabled = widget.loading || _busy;
-
-    return SizedBox(
-      width: double.infinity,
-      child: OutlinedButton(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.kTextPrimary,
-          side: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-          padding: const EdgeInsets.symmetric(vertical: 13),
-        ),
-        onPressed: isDisabled ? null : _signIn,
-        child: _busy
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  GoogleIcon(size: 18),
-                  SizedBox(width: 10),
-                  Text(
-                    'Continuar con Google',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                  ),
-                ],
-              ),
-      ),
-    );
-  }
-
-  Future<void> _signIn() async {
-    setState(() => _busy = true);
-    try {
-      final auth = context.read<AuthContext>();
-      final ok = await GoogleAuthService.signIn(auth);
-      if (ok && mounted) context.go(AuthRedirect.consume() ?? '/');
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(e.toString())));
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
   }
 }

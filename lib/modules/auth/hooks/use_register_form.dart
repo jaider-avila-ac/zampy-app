@@ -20,6 +20,8 @@ class UseRegisterForm extends ChangeNotifier {
   bool _codePending = false;
   String _error = '';
   bool _showPass = false;
+  bool _aceptaTerminos = false;
+  bool _faltanTerminos = false;
 
   bool get loading => _loading;
   bool get codePending => _codePending;
@@ -27,6 +29,14 @@ class UseRegisterForm extends ChangeNotifier {
   bool get showPass => _showPass;
   LocationCascadeValue get ubicacion => _ubicacion;
   String get telefono => _telefono;
+  bool get aceptaTerminos => _aceptaTerminos;
+  bool get faltanTerminos => _faltanTerminos;
+
+  void setAceptaTerminos(bool value) {
+    _aceptaTerminos = value;
+    _faltanTerminos = false;
+    notifyListeners();
+  }
 
   void toggleShowPass() {
     _showPass = !_showPass;
@@ -64,6 +74,12 @@ class UseRegisterForm extends ChangeNotifier {
       notifyListeners();
       return null;
     }
+    if (!_aceptaTerminos) {
+      _error = '';
+      _faltanTerminos = true;
+      notifyListeners();
+      return null;
+    }
 
     _loading = true;
     _codePending = false;
@@ -80,6 +96,7 @@ class UseRegisterForm extends ChangeNotifier {
         municipioCodigo: _ubicacion.municipioCodigo!,
         telefono: _telefono,
         invRef: invRef,
+        aceptaTerminos: true,
       );
       await InviteStore.clear();
       return email;

@@ -37,6 +37,7 @@ class AuthContext extends ChangeNotifier {
   bool get requiereUbicacion =>
       _user?['requiereUbicacion'] == true ||
       _authData?['requiereUbicacion'] == true;
+  bool get requiereTerminos => _user?['requiereTerminos'] == true;
 
   Future<void> init() async {
     try {

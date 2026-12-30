@@ -2,11 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../../../context/auth_context.dart';
-import '../../../services/auth_redirect.dart';
-import '../../../services/google_auth_service.dart';
 import '../../../shared/app_colors.dart';
 import '../components/auth_layout.dart';
+import '../components/boton_google.dart';
 import '../hooks/use_forgot_password.dart';
 
 // Equivalente a src/modules/auth/pages/ForgotPasswordPage.jsx en React.
@@ -279,29 +277,7 @@ class _GoogleAccountState extends StatelessWidget {
           style: TextStyle(fontSize: 14, color: AppColors.kTextSecondary),
         ),
         const SizedBox(height: 28),
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.kBlue,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-              padding: const EdgeInsets.symmetric(vertical: 14),
-            ),
-            onPressed: () async {
-              final auth = context.read<AuthContext>();
-              final ok = await GoogleAuthService.signIn(auth);
-              if (ok && context.mounted) {
-                context.go(AuthRedirect.consume() ?? '/');
-              }
-            },
-            child: const Text(
-              'Continuar con Google',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-            ),
-          ),
-        ),
+        const BotonGoogle(),
         const SizedBox(height: 8),
         TextButton(
           onPressed: () => context.go('/login'),

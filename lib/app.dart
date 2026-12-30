@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'components/layout/aviso_ubicacion.dart';
 import 'context/auth_context.dart';
 import 'modules/about/pages/about_page.dart';
+import 'modules/auth/components/exige_terminos.dart';
 import 'modules/auth/pages/forgot_password_page.dart';
 import 'modules/auth/pages/invite_page.dart';
 import 'modules/auth/pages/login_page.dart';
@@ -358,10 +359,13 @@ class _ZammpyAppState extends State<ZammpyApp> {
       title: 'Zammpy',
       debugShowCheckedModeBanner: false,
       routerConfig: _router,
-      builder: (context, child) => AvisoUbicacion(
+      builder: (context, child) => ExigeTerminos(
         auth: widget.auth,
-        router: _router,
-        child: child ?? const SizedBox.shrink(),
+        child: AvisoUbicacion(
+          auth: widget.auth,
+          router: _router,
+          child: child ?? const SizedBox.shrink(),
+        ),
       ),
       theme: ThemeData(
         // Se fuerza primary = índigo oficial de Zammpy (#4F46E5): el tono que Material 3 genera

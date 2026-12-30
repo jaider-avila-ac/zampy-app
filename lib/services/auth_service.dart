@@ -37,6 +37,7 @@ class AuthService {
     required String email,
     required String password,
     required String municipioCodigo,
+    required bool aceptaTerminos,
     String? telefono,
     String? invRef,
   }) async {
@@ -46,6 +47,7 @@ class AuthService {
       'email': email.trim(),
       'password': password,
       'municipioCodigo': municipioCodigo,
+      'aceptaTerminos': aceptaTerminos,
     };
     if (telefono != null && telefono.trim().isNotEmpty) {
       body['telefono'] = telefono.trim();
@@ -153,14 +155,16 @@ class AuthService {
     } catch (_) {}
   }
 
-  // POST /api/v1/auth/google/token — login móvil con idToken de Google
+  // POST /api/v1/auth/google/token — login móvil con idToken de Google.
+  // 428 si la cuenta sería nueva y no aceptó los Términos.
   static Future<Map<String, dynamic>> loginWithGoogleToken(
-    String idToken,
-  ) async {
+    String idToken, {
+    required bool aceptaTerminos,
+  }) async {
     final data = await _call(
       () => ApiClient.instance.post(
         '/api/v1/auth/google/token',
-        body: {'idToken': idToken},
+        body: {'idToken': idToken, 'aceptaTerminos': aceptaTerminos},
         auth: false,
       ),
       fallback: 'Error con Google.',
