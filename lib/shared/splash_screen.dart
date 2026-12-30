@@ -33,8 +33,8 @@ class _SplashOverlayState extends State<SplashOverlay>
   double _opacity = 1.0;
   bool   _exiting = false;
 
-  // Mismo color que en flutter_native_splash + styles.xml → transición invisible
-  static const _bg = Color(0xFF0F172A); // slate-950
+  // El índigo del ícono, el mismo de flutter_native_splash y styles.xml: el logo se funde con el fondo
+  static const _bg = Color(0xFF4A37F2);
 
   @override
   void initState() {

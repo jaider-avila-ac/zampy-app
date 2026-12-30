@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 abstract class AppColors {
   // Azul — color de marca (indigo-600)
   static const kBlue      = Color(0xFF4F46E5); // indigo-600
-  static const kBlueDark  = Color(0xFF4338CA); // indigo-700
   static const kBlueLight = Color(0xFF6366F1); // indigo-500
 
   // Fondos

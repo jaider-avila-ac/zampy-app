@@ -220,12 +220,12 @@ class _Nota extends StatelessWidget {
         child: const Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.info_outline, size: 14, color: Color(0xFF4338CA)),
+            Icon(Icons.info_outline, size: 14, color: Color(0xFF4F46E5)),
             SizedBox(width: 8),
             Expanded(
               child: Text(
                 'Zammpy no gestiona pagos ni envíos. El costo de entrega y la forma de pago los coordinas directamente con el restaurante.',
-                style: TextStyle(fontSize: 12, color: Color(0xFF4338CA)),
+                style: TextStyle(fontSize: 12, color: Color(0xFF4F46E5)),
               ),
             ),
           ],

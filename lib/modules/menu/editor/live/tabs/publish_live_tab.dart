@@ -6,6 +6,7 @@ import '../../../../../services/live_editor_service.dart';
 import '../../../../../shared/app_colors.dart';
 import '../../../../growth/achievements/components/logros_aplicados_section.dart';
 import '../../../../subscription/components/subscription_banners.dart';
+import '../../../../subscription/utils/estado_suscripcion.dart';
 import '../../../public/edicion/cabecera/publicacion.dart' show despublicarMenu;
 import '../editor_models.dart';
 import '../requisitos_publicar.dart';
@@ -168,7 +169,7 @@ class _PublishLiveTabState extends State<PublishLiveTab> {
                   fontSize: 15,
                   fontWeight: FontWeight.w900,
                   color: widget.menu.publicado
-                      ? const Color(0xFF4338CA)
+                      ? const Color(0xFF4F46E5)
                       : AppColors.kTextPrimary,
                 ),
               ),
@@ -176,7 +177,7 @@ class _PublishLiveTabState extends State<PublishLiveTab> {
               Text(
                 sub.estado.isEmpty
                     ? 'Sin suscripción activa'
-                    : 'Plan: ${sub.tipoPlan ?? '—'} · ${sub.estado}'
+                    : 'Plan ${nombreDelPlan(sub.tipoPlan)} · ${EstadoSuscripcion.de(sub.estado, esPrueba: sub.tipoPlan == 'trial').nombre}'
                           '${sub.diasRestantes != null ? ' · ${sub.diasRestantes} días' : ''}',
                 style: const TextStyle(
                   fontSize: 11,
@@ -279,7 +280,7 @@ class _PublishLiveTabState extends State<PublishLiveTab> {
           const SizedBox(height: 12),
           const Text(
             'Hay un pago pendiente de confirmación. Espera unos segundos o revisa tu suscripción.',
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.kBlueDark),
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.kBlue),
           ),
         ],
         LogrosAplicadosSection(menuCodigo: widget.menu.codigo),

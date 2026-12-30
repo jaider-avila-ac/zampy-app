@@ -67,7 +67,7 @@ class MesaCard extends StatelessWidget {
   Widget _pieQr() {
     final qr = mesa.qrActivo;
     if (qr != null) {
-      return _Pie(icono: Icons.qr_code, texto: '${qr.personas} de ${qr.cupo} con QR', color: const Color(0xFF4338CA));
+      return _Pie(icono: Icons.qr_code, texto: '${qr.personas} de ${qr.cupo} con QR', color: const Color(0xFF4F46E5));
     }
     return Semantics(
       button: true,

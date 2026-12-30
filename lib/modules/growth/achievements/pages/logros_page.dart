@@ -221,7 +221,7 @@ class _Avisos extends StatelessWidget {
           ),
         if (ctrl.success.isNotEmpty)
           _Mensaje(
-            color: const Color(0xFF4338CA),
+            color: const Color(0xFF4F46E5),
             bg: const Color(0xFFEEF2FF),
             border: const Color(0xFFC7D2FE),
             texto: ctrl.success,
@@ -253,10 +253,10 @@ class _Avisos extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text('Aplicar días a este menú',
-                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF1E1B4B))),
+                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF4F46E5))),
                           SizedBox(height: 2),
                           Text('Selecciona las recompensas que quieres usar. Después no se pueden deshacer.',
-                              style: TextStyle(fontSize: 12, color: Color(0xFF4338CA))),
+                              style: TextStyle(fontSize: 12, color: Color(0xFF4F46E5))),
                         ],
                       ),
                     ),
@@ -264,7 +264,7 @@ class _Avisos extends StatelessWidget {
                       TextButton(
                         onPressed: ctrl.applying ? null : ctrl.seleccionarTodo,
                         style: TextButton.styleFrom(
-                          foregroundColor: const Color(0xFF4338CA),
+                          foregroundColor: const Color(0xFF4F46E5),
                           minimumSize: const Size(0, 28),
                           padding: const EdgeInsets.symmetric(horizontal: 8),
                         ),
@@ -357,7 +357,7 @@ class _InfoBanner extends StatelessWidget {
         child: const Text(
           'El progreso es solo de este menú: sus visitas, sus "me encanta", sus reseñas y las '
           'invitaciones hechas con su enlace. Los días que gane se aplican a este mismo menú.',
-          style: TextStyle(fontSize: 12, color: Color(0xFF4338CA), height: 1.5),
+          style: TextStyle(fontSize: 12, color: Color(0xFF4F46E5), height: 1.5),
         ),
       );
 }

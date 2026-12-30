@@ -23,11 +23,21 @@ class ClubPage extends StatelessWidget {
         titulo: 'Clientes frecuentes',
         builder: (context, menu) => menu.tienePuntos
             ? _Club(menu: codigo, negocio: menu.nombre)
-            : FuncionDeOtroPlan(
-                codigo: codigo,
-                icono: Icons.card_giftcard,
-                titulo: 'Clientes frecuentes',
-                descripcion: 'Tus clientes ganan puntos cuando compran y los cambian por los premios que tú elijas.'),
+            : _OtroPlan(codigo),
+      );
+}
+
+class _OtroPlan extends StatelessWidget {
+  const _OtroPlan(this.codigo);
+
+  final String codigo;
+
+  @override
+  Widget build(BuildContext context) => FuncionDeOtroPlan(
+        codigo: codigo,
+        icono: Icons.card_giftcard,
+        titulo: 'Haz que tus clientes vuelvan',
+        descripcion: 'Tus clientes ganan puntos cuando compran y los cambian por los premios que tú elijas.',
       );
 }
 
@@ -54,7 +64,10 @@ class _ClubState extends State<_Club> {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: _ctrl,
         builder: (context, _) {
-          if (_ctrl.club == null) return _ctrl.error == null ? const CargandoLista() : Center(child: ErrorLista(_ctrl.error!));
+          if (_ctrl.otroPlan) return _OtroPlan(widget.menu);
+          if (_ctrl.club == null) {
+            return _ctrl.error == null ? const CargandoLista() : ErrorPantalla(_ctrl.error!, onReintentar: _ctrl.cargar);
+          }
           final reglas = [ReglasClub(ctrl: _ctrl), const SizedBox(height: 16), PremiosClub(ctrl: _ctrl)];
           final clientes = ClientesClub(ctrl: _ctrl, negocio: widget.negocio);
           return RefreshIndicator(

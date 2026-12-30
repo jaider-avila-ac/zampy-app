@@ -93,21 +93,21 @@ class _LoginView extends StatelessWidget {
             _Alert(
               color: Colors.white,
               borderColor: const Color(0xFFA5B4FC),
-              textColor: const Color(0xFF3730A3),
+              textColor: const Color(0xFF4F46E5),
               text: 'Cuenta creada. Ya puedes iniciar sesión.',
             ),
           if (verified)
             _Alert(
               color: Colors.white,
               borderColor: const Color(0xFFA5B4FC),
-              textColor: const Color(0xFF3730A3),
+              textColor: const Color(0xFF4F46E5),
               text: '¡Correo verificado! Ya puedes iniciar sesión.',
             ),
           if (resetSuccess)
             _Alert(
               color: Colors.white,
               borderColor: const Color(0xFFA5B4FC),
-              textColor: const Color(0xFF3730A3),
+              textColor: const Color(0xFF4F46E5),
               text:
                   'Contraseña actualizada. Inicia sesión con tu nueva contraseña.',
             ),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../../services/api_client.dart';
 import '../../../../services/club_service.dart';
 import '../../../club/models/club.dart';
 import '../../../orders/hooks/pagina_cursor.dart' show mensaje;
@@ -16,6 +17,9 @@ class UseClubMenu extends ChangeNotifier {
   Club? club;
   List<ClienteClub> clientes = const [];
   String? error;
+
+  /// El servidor dice que el plan de este menú no trae el club.
+  bool otroPlan = false;
   bool _cerrado = false;
 
   Future<void> cargar() async {
@@ -26,7 +30,9 @@ class UseClubMenu extends ChangeNotifier {
       error = null;
     } on ParallelWaitError catch (e) {
       final (a, b) = e.errors as (AsyncError?, AsyncError?);
-      error = mensaje((a ?? b)?.error ?? e, 'No se pudo cargar el club.');
+      final causa = (a ?? b)?.error ?? e;
+      otroPlan = causa is ApiException && causa.status == 402;
+      error = mensaje(causa, 'No se pudo cargar el club.');
     }
     _avisar();
   }

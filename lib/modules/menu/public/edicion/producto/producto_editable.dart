@@ -54,7 +54,7 @@ class _ProductoEditableState extends State<ProductoEditable> {
             child: IgnorePointer(
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(color: const Color(0xFF1E293B), borderRadius: BorderRadius.circular(99)),
+                decoration: BoxDecoration(color: AppColors.kBlue, borderRadius: BorderRadius.circular(99)),
                 child: const Text('Oculto', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white)),
               ),
             ),

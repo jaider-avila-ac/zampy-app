@@ -37,15 +37,66 @@ class ListaVacia extends StatelessWidget {
       );
 }
 
+/// Lo que no se pudo cargar, dentro de una lista que sí se ve.
 class ErrorLista extends StatelessWidget {
   const ErrorLista(this.mensaje, {super.key});
 
   final String mensaje;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Text(mensaje, style: const TextStyle(fontSize: 12, color: AppColors.kRed)),
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.kCardBorder),
+        ),
+        child: Row(children: [
+          const Icon(Icons.info_outline, size: 18, color: AppColors.kBlue),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(mensaje, style: const TextStyle(fontSize: 13, height: 1.4, color: AppColors.kTextPrimary)),
+          ),
+        ]),
+      );
+}
+
+/// Toda la pantalla cuando no se pudo cargar, con la forma de volver a intentarlo.
+class ErrorPantalla extends StatelessWidget {
+  const ErrorPantalla(this.mensaje, {super.key, this.onReintentar});
+
+  final String mensaje;
+  final VoidCallback? onReintentar;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(32),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.cloud_off_outlined, size: 52, color: AppColors.kBlue),
+              const SizedBox(height: 16),
+              const Text('No pudimos mostrar esto',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.kTextPrimary)),
+              const SizedBox(height: 6),
+              Text(mensaje,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 14, height: 1.45, color: AppColors.kTextSecondary)),
+              if (onReintentar != null) ...[
+                const SizedBox(height: 20),
+                FilledButton.icon(
+                  onPressed: onReintentar,
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 46)),
+                  icon: const Icon(Icons.refresh, size: 18),
+                  label: const Text('Reintentar'),
+                ),
+              ],
+            ]),
+          ),
+        ),
       );
 }
 

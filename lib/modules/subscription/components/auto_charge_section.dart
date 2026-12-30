@@ -164,7 +164,7 @@ class _AutoChargeSectionState extends State<AutoChargeSection> {
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: _cobroActivo
-                            ? const Color(0xFF4338CA)
+                            ? const Color(0xFF4F46E5)
                             : AppColors.kTextSecondary,
                       ),
                     ),

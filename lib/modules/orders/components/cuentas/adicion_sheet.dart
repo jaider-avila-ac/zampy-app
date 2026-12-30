@@ -90,7 +90,7 @@ class _Opcion extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final estilo = TextStyle(
-        fontSize: 14, fontWeight: FontWeight.w500, color: elegida ? const Color(0xFF4338CA) : const Color(0xFF1E293B));
+        fontSize: 14, fontWeight: FontWeight.w500, color: elegida ? const Color(0xFF4F46E5) : const Color(0xFF1E293B));
     return Semantics(
       selected: elegida,
       button: true,
@@ -108,7 +108,7 @@ class _Opcion extends StatelessWidget {
             Expanded(child: Text(opcion.nombre, style: estilo)),
             Text('+ ${precio(opcion.precio)}', style: estilo),
             const SizedBox(width: 8),
-            Icon(Icons.check, size: 18, color: elegida ? const Color(0xFF4338CA) : Colors.transparent),
+            Icon(Icons.check, size: 18, color: elegida ? const Color(0xFF4F46E5) : Colors.transparent),
           ]),
         ),
       ),

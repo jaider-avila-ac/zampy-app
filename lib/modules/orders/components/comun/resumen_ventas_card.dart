@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../shared/app_colors.dart';
 import '../../models/pedido_negocio.dart';
 import '../../utils/formato.dart';
 
@@ -13,13 +14,13 @@ class ResumenVentasCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const suave = TextStyle(fontSize: 14, color: Color(0xFFCBD5E1));
+    const suave = TextStyle(fontSize: 14, color: Color(0xFFE0E7FF));
     final r = resumen;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(color: const Color(0xFF0F172A), borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: AppColors.kBlue, borderRadius: BorderRadius.circular(16)),
       child: Row(children: [
-        const Icon(Icons.account_balance_wallet_outlined, size: 18, color: Color(0xFFCBD5E1)),
+        const Icon(Icons.account_balance_wallet_outlined, size: 18, color: Color(0xFFE0E7FF)),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

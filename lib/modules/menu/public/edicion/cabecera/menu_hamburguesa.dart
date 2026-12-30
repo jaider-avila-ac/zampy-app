@@ -130,7 +130,7 @@ class _PanelLateralState extends State<_PanelLateral> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
-                              color: widget.publicado ? AppColors.kBlue : const Color(0xFF334155),
+                              color: widget.publicado ? AppColors.kBlue : const Color(0xFF64748B),
                               borderRadius: BorderRadius.circular(99),
                             ),
                             child: Text(

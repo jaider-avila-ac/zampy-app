@@ -57,7 +57,7 @@ class _PedidoCocinaCardState extends State<PedidoCocinaCard> {
             Container(
               margin: const EdgeInsets.only(top: 8),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(color: AppColors.kTextPrimary, borderRadius: BorderRadius.circular(8)),
+              decoration: BoxDecoration(color: AppColors.kBlue, borderRadius: BorderRadius.circular(8)),
               child: Text('Nota: ${p.nota}',
                   style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
             ),

@@ -28,7 +28,7 @@ class MesaCard extends StatelessWidget {
     if (!mesa.activo) return ('Fuera de uso', const Color(0xFF64748B), const Color(0xFFCBD5E1));
     final qr = mesa.qrActivo;
     if (qr == null) return ('QR bloqueado', const Color(0xFF475569), const Color(0xFF64748B));
-    return ('QR activo · ${qr.personas} de ${qr.cupo} personas', const Color(0xFF4338CA), AppColors.kBlue);
+    return ('QR activo · ${qr.personas} de ${qr.cupo} personas', const Color(0xFF4F46E5), AppColors.kBlue);
   }
 
   @override

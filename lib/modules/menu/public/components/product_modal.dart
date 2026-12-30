@@ -1206,7 +1206,7 @@ class _ImageViewer extends StatelessWidget {
                         child: ImagenRed(imgSrc, ancho: size.width, fit: BoxFit.contain, respaldo: Container(
                             width: size.width * 0.88,
                             height: size.height * 0.40,
-                            color: const Color(0xFF1E293B),
+                            color: const Color(0xFF4F46E5),
                             child: const Icon(
                               Icons.broken_image_outlined,
                               color: Colors.white38,

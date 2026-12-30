@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../shared/app_colors.dart';
 /// Franja encima del menú: para qué mesa se está pidiendo. [onVolver] null = sin flecha.
 class FranjaMenu extends StatelessWidget {
   const FranjaMenu({super.key, required this.texto, required this.volver, this.onVolver});
@@ -10,7 +11,7 @@ class FranjaMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        color: const Color(0xFF0F172A),
+        color: AppColors.kBlue,
         constraints: const BoxConstraints(minHeight: 44),
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Row(children: [
@@ -18,7 +19,7 @@ class FranjaMenu extends StatelessWidget {
             IconButton(
               onPressed: onVolver,
               tooltip: volver,
-              icon: const Icon(Icons.arrow_back, size: 18, color: Color(0xFFCBD5E1)),
+              icon: const Icon(Icons.arrow_back, size: 18, color: Color(0xFFE0E7FF)),
             )
           else
             const SizedBox(width: 12),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../shared/app_colors.dart';
 import '../../models/cuenta_mesa.dart';
 import '../../utils/formato.dart';
 
@@ -16,14 +17,14 @@ class MesasAbiertas extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(color: const Color(0xFF0F172A), borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: AppColors.kBlue, borderRadius: BorderRadius.circular(16)),
       child: Row(children: [
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(cuentas.length == 1 ? '1 cuenta abierta ahora' : '${cuentas.length} cuentas abiertas ahora',
-                  style: const TextStyle(fontSize: 14, color: Color(0xFFCBD5E1))),
+                  style: const TextStyle(fontSize: 14, color: Color(0xFFE0E7FF))),
               Text(precio(total), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white)),
             ],
           ),
@@ -31,7 +32,8 @@ class MesasAbiertas extends StatelessWidget {
         const SizedBox(width: 12),
         FilledButton.icon(
           onPressed: onAtender,
-          style: FilledButton.styleFrom(minimumSize: const Size(0, 44), padding: const EdgeInsets.symmetric(horizontal: 14)),
+          style: FilledButton.styleFrom(
+              backgroundColor: Colors.white, foregroundColor: AppColors.kBlue, minimumSize: const Size(0, 44), padding: const EdgeInsets.symmetric(horizontal: 14)),
           icon: const Icon(Icons.room_service_outlined, size: 18),
           label: const Text('Atender mesas'),
         ),

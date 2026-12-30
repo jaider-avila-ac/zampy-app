@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../services/suscripcion_service.dart';
 import '../../../shared/app_colors.dart';
+import '../utils/estado_suscripcion.dart';
 import '../../../components/layout/sidebar.dart';
 import '../../../shared/responsive.dart';
 
@@ -145,9 +146,6 @@ class _SuscripcionCard extends StatelessWidget {
     final tipoPlan = sus['tipoPlan'] as String? ?? '';
     final estadoRaw = sus['estado'] as String? ?? '';
     final esTrial = tipoPlan == 'trial';
-    final estadoEfect = (estadoRaw == 'ACTIVE' && esTrial)
-        ? 'TRIAL'
-        : estadoRaw;
     final needsRenovar =
         (sus['acciones'] as Map?)?['mostrarBotonRenovar'] == true;
 
@@ -155,8 +153,6 @@ class _SuscripcionCard extends StatelessWidget {
         sus['menuNombre'] as String? ?? 'Menú #${sus['menId'] ?? ''}';
     final periodoInicio = sus['periodoInicio'] as String?;
     final periodoFin = sus['periodoFin'] as String?;
-
-    final (badgeColor, badgeBg, estadoLabel) = _estadoInfo(estadoEfect);
 
     // Toda la tarjeta es tocable (como en React: el div entero navega al detalle); la flecha es decorativa.
     return Material(
@@ -174,21 +170,7 @@ class _SuscripcionCard extends StatelessWidget {
       child: Row(
         children: [
           // Badge estado
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: badgeBg,
-              borderRadius: BorderRadius.circular(99),
-            ),
-            child: Text(
-              estadoLabel,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                color: badgeColor,
-              ),
-            ),
-          ),
+          EtiquetaEstado(EstadoSuscripcion.de(estadoRaw, esPrueba: esTrial)),
           const SizedBox(width: 10),
 
           // Nombre + fechas
@@ -276,43 +258,6 @@ class _SuscripcionCard extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  (Color, Color, String) _estadoInfo(String estado) {
-    return switch (estado) {
-      'ACTIVE' => (const Color(0xFF4338CA), const Color(0xFFEEF2FF), 'Activa'),
-      'TRIAL' => (
-        const Color(0xFF4338CA),
-        const Color(0xFFEEF2FF),
-        'Prueba gratuita',
-      ),
-      'PAYMENT_REMINDER' => (
-        const Color(0xFF92400E),
-        const Color(0xFFFFFBEB),
-        'Recordatorio pago',
-      ),
-      'PAST_DUE' => (
-        const Color(0xFFC2410C),
-        const Color(0xFFFFF7ED),
-        'Vencida (gracia)',
-      ),
-      'WAITING_ACTIVATION' => (
-        const Color(0xFF1D4ED8),
-        const Color(0xFFEFF6FF),
-        'Activando…',
-      ),
-      'SUSPENDED' => (
-        const Color(0xFF991B1B),
-        const Color(0xFFFEF2F2),
-        'Suspendida',
-      ),
-      'CANCELLED' || 'CANCELED' => (
-        const Color(0xFF64748B),
-        const Color(0xFFF1F5F9),
-        'Cancelada',
-      ),
-      _ => (const Color(0xFF64748B), const Color(0xFFF1F5F9), estado),
-    };
   }
 
   String _fmtDate(String? iso) {

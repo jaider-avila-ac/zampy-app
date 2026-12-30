@@ -388,7 +388,7 @@ class _CollaboratorsLiveTabState extends State<CollaboratorsLiveTab> {
           const SizedBox(height: 8),
           _Aviso(
             icon: Icons.person_add_alt_1_outlined,
-            color: const Color(0xFF4338CA),
+            color: const Color(0xFF4F46E5),
             bg: const Color(0xFFEEF2FF),
             border: const Color(0xFFC7D2FE),
             text:
@@ -735,7 +735,7 @@ class _ColaboradorRow extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                             color: repartidor
                                 ? const Color(0xFF475569)
-                                : const Color(0xFF4338CA),
+                                : const Color(0xFF4F46E5),
                           ),
                         ),
                         Icon(
@@ -743,7 +743,7 @@ class _ColaboradorRow extends StatelessWidget {
                           size: 12,
                           color: repartidor
                               ? const Color(0xFF475569)
-                              : const Color(0xFF4338CA),
+                              : const Color(0xFF4F46E5),
                         ),
                       ],
                     ),

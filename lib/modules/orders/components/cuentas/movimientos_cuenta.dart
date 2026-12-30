@@ -75,7 +75,7 @@ class _Movimiento extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Text('${suma ? '+' : '−'}${precio(valor)}',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: suma ? const Color(0xFF4338CA) : AppColors.kRed)),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: suma ? const Color(0xFF4F46E5) : AppColors.kRed)),
           ],
         ),
       );

@@ -54,7 +54,7 @@ class _SubscriptionBannersState extends State<SubscriptionBanners> {
       if (ac['mostrarBannerActivo'] == true)
         _Aviso(
           icon: Icons.star_outline,
-          fg: const Color(0xFF3730A3),
+          fg: const Color(0xFF4F46E5),
           bg: const Color(0xFFEEF2FF),
           border: const Color(0xFFE0E7FF),
           titulo:
@@ -93,7 +93,7 @@ class _SubscriptionBannersState extends State<SubscriptionBanners> {
       if (sus['estado'] == 'WAITING_ACTIVATION')
         const _Aviso(
           icon: Icons.schedule,
-          fg: Color(0xFF3730A3),
+          fg: Color(0xFF4F46E5),
           bg: Color(0xFFEEF2FF),
           border: Color(0xFFC7D2FE),
           titulo: 'Pago aprobado — activando suscripción',

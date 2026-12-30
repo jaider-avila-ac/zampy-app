@@ -451,7 +451,7 @@ class _Seguimiento extends StatelessWidget {
                         '${detalle[i]['progreso'] ?? 0}/'
                         '${detalle[i]['reaccionesRequeridas'] ?? estado['reaccionesRequeridas'] ?? 3}',
                         style: const TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF4338CA)),
+                            fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF4F46E5)),
                       ),
                       Text(
                         _estadosInvitacion[detalle[i]['estado']] ?? '${detalle[i]['estado'] ?? ''}',

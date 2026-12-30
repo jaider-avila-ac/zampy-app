@@ -58,12 +58,7 @@ class _PaginaGestionState extends State<PaginaGestion> {
 
   Widget _sinMenu() => _error == null
       ? const CargandoLista()
-      : Center(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            ErrorLista(_error!),
-            OutlinedButton.icon(onPressed: _cargar, icon: const Icon(Icons.refresh, size: 16), label: const Text('Reintentar')),
-          ]),
-        );
+      : ErrorPantalla(_error!, onReintentar: _cargar);
 
   Widget _contenido(MenuResumen menu) {
     if (!menu.puedeGestionar) {

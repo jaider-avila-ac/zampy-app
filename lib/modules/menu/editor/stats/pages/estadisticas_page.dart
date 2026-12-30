@@ -477,7 +477,7 @@ class _FilaPedido extends StatelessWidget {
                 Text('${_num(p['totalPedidos'] as num?)} oper. · ${_num(p['totalUnidades'] as num?)} und.',
                     style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.kBlue)),
                 Text(_money(p['ingresos']),
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF4338CA))),
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF4F46E5))),
               ],
             ),
           ],

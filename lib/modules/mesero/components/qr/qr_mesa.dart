@@ -63,7 +63,7 @@ class _QrMesaState extends State<QrMesa> {
   }
 
   Widget _activo(QrActivo qr) {
-    const color = Color(0xFF4338CA);
+    const color = Color(0xFF4F46E5);
     final ocupada = widget.acciones.ocupada == widget.mesa.codigo;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

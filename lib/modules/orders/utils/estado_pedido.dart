@@ -16,7 +16,7 @@ class EstadoVista {
 
 const estadosPedido = <String, EstadoVista>{
   'pendiente': EstadoVista('Pendiente', Color(0xFF64748B), Color(0xFFF1F5F9), Color(0xFFCBD5E1)),
-  'en_proceso': EstadoVista('En preparación', Color(0xFF4338CA), Color(0xFFE0E7FF), Color(0xFF6366F1)),
+  'en_proceso': EstadoVista('En preparación', Color(0xFF4F46E5), Color(0xFFE0E7FF), Color(0xFF6366F1)),
   'listo': EstadoVista('Listo', Color(0xFF0F172A), Color(0xFFFCD34D), Color(0xFFFCD34D)),
   'entregado': EstadoVista('Entregado', Color(0xFF475569), Color(0xFFF1F5F9), Color(0xFF94A3B8)),
   'cancelado': EstadoVista('Cancelado', Color(0xFF94A3B8), Color(0xFFF1F5F9), Color(0xFFE2E8F0)),

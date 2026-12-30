@@ -6,80 +6,20 @@ import '../../../context/notificacion_context.dart';
 import '../../../services/suscripcion_service.dart';
 import '../../../shared/app_colors.dart';
 import '../components/auto_charge_section.dart';
+import '../utils/estado_suscripcion.dart';
 import '../utils/sus_format.dart';
 import '../../../shared/responsive.dart';
 
 // Equivalente a src/modules/subscription/pages/SuscripcionDetailPage.jsx en React
 // (+ hooks/useSuscripcionDetail.js: recarga con el aviso en vivo de suscripción, sin sondeo).
 
-typedef _Cfg = (String label, Color fg, Color bg, Color border, IconData icon);
-
-const Map<String, _Cfg> _estadoCfg = {
-  'WAITING_ACTIVATION': (
-    'Activando…',
-    Color(0xFF1D4ED8),
-    Color(0xFFEFF6FF),
-    Color(0xFFBFDBFE),
-    Icons.autorenew,
-  ),
-  'TRIAL': (
-    'Prueba gratuita',
-    Color(0xFF4338CA),
-    Color(0xFFEEF2FF),
-    Color(0xFFC7D2FE),
-    Icons.schedule,
-  ),
-  'TRIAL_REMINDER': (
-    'Prueba por vencer',
-    Color(0xFFB45309),
-    Color(0xFFFFFBEB),
-    Color(0xFFFDE68A),
-    Icons.warning_amber_rounded,
-  ),
-  'PAYMENT_REMINDER': (
-    'Por vencer',
-    Color(0xFFB45309),
-    Color(0xFFFFFBEB),
-    Color(0xFFFDE68A),
-    Icons.warning_amber_rounded,
-  ),
-  'ACTIVE': (
-    'Activa',
-    Color(0xFF4338CA),
-    Color(0xFFEEF2FF),
-    Color(0xFFC7D2FE),
-    Icons.check_circle_outline,
-  ),
-  'PAST_DUE': (
-    'Vencida (en gracia)',
-    Color(0xFFC2410C),
-    Color(0xFFFFF7ED),
-    Color(0xFFFED7AA),
-    Icons.warning_amber_rounded,
-  ),
-  'SUSPENDED': (
-    'Suspendida',
-    Color(0xFFB91C1C),
-    Color(0xFFFEF2F2),
-    Color(0xFFFECACA),
-    Icons.cancel_outlined,
-  ),
-  'CANCELED': (
-    'Cancelada',
-    Color(0xFF475569),
-    Color(0xFFF1F5F9),
-    Color(0xFFE2E8F0),
-    Icons.cancel_outlined,
-  ),
-};
-
 const Map<String, (String, Color, Color)> _pagoCfg = {
-  'APPROVED': ('Aprobado', Color(0xFF4338CA), Color(0xFFEEF2FF)),
+  'APPROVED': ('Aprobado', Color(0xFF4F46E5), Color(0xFFEEF2FF)),
   'PENDING': ('Pendiente', Color(0xFFB45309), Color(0xFFFFFBEB)),
-  'DECLINED': ('Rechazado', Color(0xFFB91C1C), Color(0xFFFEF2F2)),
-  'REJECTED': ('Rechazado', Color(0xFFB91C1C), Color(0xFFFEF2F2)),
-  'ERROR': ('Error', Color(0xFFB91C1C), Color(0xFFFEF2F2)),
-  'FAILED': ('Fallido', Color(0xFFB91C1C), Color(0xFFFEF2F2)),
+  'DECLINED': ('Rechazado', Color(0xFF334155), Color(0xFFF1F5F9)),
+  'REJECTED': ('Rechazado', Color(0xFF334155), Color(0xFFF1F5F9)),
+  'ERROR': ('Error', Color(0xFF334155), Color(0xFFF1F5F9)),
+  'FAILED': ('Fallido', Color(0xFF334155), Color(0xFFF1F5F9)),
   'EXPIRED': ('Vencido', Color(0xFF475569), Color(0xFFF1F5F9)),
   'CANCELLED': ('Anulado', Color(0xFF475569), Color(0xFFF1F5F9)),
   'REFUNDED': ('Reembolsado', Color(0xFF475569), Color(0xFFF1F5F9)),
@@ -303,19 +243,12 @@ class _SuscripcionDetailPageState extends State<SuscripcionDetailPage> {
     final estado = sus['estado'] as String;
     final tipoPlan = sus['tipoPlan'] as String?;
     final esTrial = tipoPlan == 'trial';
-    final efectivo = esTrial && estado == 'ACTIVE'
-        ? 'TRIAL'
-        : esTrial && estado == 'PAYMENT_REMINDER'
-        ? 'TRIAL_REMINDER'
-        : estado;
-    final cfg = _estadoCfg[efectivo] ?? _estadoCfg['SUSPENDED']!;
     final acciones = sus['acciones'] as Map?;
     final needsAdquirir = acciones?['mostrarBotonComprar'] == true;
     final needsRenovar = acciones?['mostrarBotonRenovar'] == true;
     final dias = asInt(sus['diasRestantes']) ?? 0;
     final minutos = asInt(sus['minutosRestantes']) ?? 0;
     final tiempo = fmtTiempo(dias, minutos);
-    final precio = sus['precioActualCentavos'];
     final canceladaAlFin = sus['canceladaAlFin'] == true;
 
     return _Card(
@@ -340,7 +273,7 @@ class _SuscripcionDetailPageState extends State<SuscripcionDetailPage> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Suscripción #${sus['id']} · ${tipoPlan ?? '—'}',
+                      'Suscripción #${sus['id']} · ${nombreDelPlan(tipoPlan)}',
                       style: const TextStyle(
                         fontSize: 11,
                         color: AppColors.kTextMuted,
@@ -350,47 +283,15 @@ class _SuscripcionDetailPageState extends State<SuscripcionDetailPage> {
                 ),
               ),
               const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: cfg.$3,
-                  border: Border.all(color: cfg.$4),
-                  borderRadius: BorderRadius.circular(99),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(cfg.$5, size: 13, color: cfg.$2),
-                    const SizedBox(width: 4),
-                    Text(
-                      cfg.$1,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: cfg.$2,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              EtiquetaEstado(EstadoSuscripcion.de(estado, esPrueba: esTrial)),
             ],
           ),
           const SizedBox(height: 16),
           Wrap(
             runSpacing: 12,
             children: [
-              _Dato('Plan', esTrial ? 'Prueba gratuita' : (tipoPlan ?? '—')),
-              if (precio != null && precio != 0)
-                _Dato(
-                  'Precio',
-                  [
-                    ?fmtUSD(sus['precioActualUsd'] as num?),
-                    '${fmtCOP(precio as num)} /mes',
-                  ].join(' · '),
-                ),
+              _Dato('Plan', esTrial ? 'Prueba gratuita' : (tipoPlan == null ? '—' : nombreDelPlan(tipoPlan))),
+              if (fmtUSD(sus['precioActualUsd'] as num?) case final precio?) _Dato('Precio', '$precio al mes'),
               if (sus['periodoInicio'] != null)
                 _Dato('Desde', fmtFecha(sus['periodoInicio'] as String?)),
               if (sus['periodoFin'] != null)
@@ -410,7 +311,7 @@ class _SuscripcionDetailPageState extends State<SuscripcionDetailPage> {
                 const _Dato(
                   'Pago guardado',
                   'Tarjeta registrada',
-                  color: Color(0xFF4338CA),
+                  color: Color(0xFF4F46E5),
                 ),
             ],
           ),
@@ -432,7 +333,7 @@ class _SuscripcionDetailPageState extends State<SuscripcionDetailPage> {
             ),
           if (estado == 'PAST_DUE')
             _Banner(
-              variant: _Variant.orange,
+              variant: _Variant.warning,
               message:
                   'Suscripción vencida. Tienes $tiempo de gracia antes de la suspensión.',
             ),
@@ -469,7 +370,7 @@ class _SuscripcionDetailPageState extends State<SuscripcionDetailPage> {
                   const Icon(
                     Icons.check_circle_outline,
                     size: 14,
-                    color: Color(0xFF4338CA),
+                    color: Color(0xFF4F46E5),
                   ),
                   const SizedBox(width: 6),
                   Expanded(
@@ -477,7 +378,7 @@ class _SuscripcionDetailPageState extends State<SuscripcionDetailPage> {
                       'Suscripción activa${sus['cobroAuto'] == true ? ' — se renovará automáticamente' : ' — vence el ${fmtFecha(sus['periodoFin'] as String?)}'}.',
                       style: const TextStyle(
                         fontSize: 12,
-                        color: Color(0xFF4338CA),
+                        color: Color(0xFF4F46E5),
                       ),
                     ),
                   ),
@@ -498,7 +399,7 @@ class _SuscripcionDetailPageState extends State<SuscripcionDetailPage> {
             FilledButton.icon(
               onPressed: () => _irACheckout('renovacion'),
               icon: const Icon(Icons.credit_card, size: 16),
-              label: Text('Renovar suscripción — ${fmtCOP(precio as num?)}'),
+              label: const Text('Renovar suscripción'),
             ),
           ],
           if (sus['tieneTarjetaGuardada'] == true && estado == 'ACTIVE')
@@ -748,7 +649,7 @@ class _Pill extends StatelessWidget {
   );
 }
 
-enum _Variant { warning, error, orange, info }
+enum _Variant { warning, error, info }
 
 class _Banner extends StatelessWidget {
   const _Banner({
@@ -764,38 +665,17 @@ class _Banner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (fg, bg, border, defIcon) = switch (variant) {
-      _Variant.warning => (
-        const Color(0xFF92400E),
-        const Color(0xFFFFFBEB),
-        const Color(0xFFFDE68A),
-        Icons.warning_amber_rounded,
-      ),
-      _Variant.error => (
-        const Color(0xFF991B1B),
-        const Color(0xFFFEF2F2),
-        const Color(0xFFFECACA),
-        Icons.cancel_outlined,
-      ),
-      _Variant.orange => (
-        const Color(0xFF9A3412),
-        const Color(0xFFFFF7ED),
-        const Color(0xFFFED7AA),
-        Icons.warning_amber_rounded,
-      ),
-      _Variant.info => (
-        const Color(0xFF1E40AF),
-        const Color(0xFFEFF6FF),
-        const Color(0xFFBFDBFE),
-        Icons.autorenew,
-      ),
+    final (border, defIcon) = switch (variant) {
+      _Variant.info => (AppColors.kBlue, Icons.autorenew),
+      _Variant.warning => (const Color(0xFFF59E0B), Icons.schedule),
+      _Variant.error => (const Color(0xFF94A3B8), Icons.info_outline),
     };
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: bg,
-        border: Border.all(color: border),
+        color: Colors.white,
+        border: Border.all(color: border, width: 1.5),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -807,13 +687,13 @@ class _Banner extends StatelessWidget {
                 ? SizedBox(
                     width: 13,
                     height: 13,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.kBlue),
                   )
-                : Icon(icon ?? defIcon, size: 14, color: fg),
+                : Icon(icon ?? defIcon, size: 15, color: AppColors.kTextPrimary),
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(message, style: TextStyle(fontSize: 12, color: fg)),
+            child: Text(message, style: const TextStyle(fontSize: 13, height: 1.4, color: AppColors.kTextPrimary)),
           ),
         ],
       ),

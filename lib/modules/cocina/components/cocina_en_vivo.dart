@@ -75,7 +75,7 @@ class _CocinaEnVivoState extends State<CocinaEnVivo> {
         builder: (context, _) {
           final pedidos = _tablero.pedidos;
           if (pedidos == null) {
-            return _tablero.error == null ? const CargandoLista() : Center(child: ErrorLista(_tablero.error!));
+            return _tablero.error == null ? const CargandoLista() : ErrorPantalla(_tablero.error!);
           }
           final alerta = _tablero.aviso ?? _gestion.error ?? _tablero.error;
           return Column(

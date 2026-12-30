@@ -292,7 +292,7 @@ class _PasswordCard extends StatelessWidget {
                 ? 'Contraseña actualizada'
                 : ctrl.savingPwd ? 'Guardando...' : 'Actualizar contraseña',
             onTap:   ctrl.handleSavePwd,
-            color:   const Color(0xFF1E293B),
+            color:   AppColors.kBlue,
           ),
         ],
       ),

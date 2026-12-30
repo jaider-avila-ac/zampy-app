@@ -84,12 +84,12 @@ flutter_launcher_icons:
   min_sdk_android: 21
 
 flutter_native_splash:
-  # Fondo: slate-950, oscuro pero no negro
-  color: "#0F172A"
+  # Fondo: el índigo del ícono, así el logo se funde con él
+  color: "#4A37F2"
   # Logo: ícono completo de la app (hámster con fondo azul)
   image: assets/logos/launcher-icon.png
   android_12:
-    color: "#0F172A"
+    color: "#4A37F2"
     image: assets/logos/launcher-icon.png
     # En Android 12 el ícono se muestra en un círculo — usar el azul del logo
     icon_background_color: "#4A37F2"
