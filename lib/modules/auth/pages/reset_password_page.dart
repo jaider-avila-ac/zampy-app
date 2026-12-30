@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../../shared/app_colors.dart';
 import '../components/auth_layout.dart';
+import '../components/boton_auth.dart';
+import '../components/campos_codigo.dart';
+import '../components/error_auth.dart';
 import '../hooks/use_reset_password_form.dart';
 
 // Equivalente a src/modules/auth/pages/ResetPasswordPage.jsx en React.
@@ -90,19 +92,7 @@ class _FormState extends StatelessWidget {
         const SizedBox(height: 20),
 
         if (ctrl.error.isNotEmpty)
-          Container(
-            margin: const EdgeInsets.only(bottom: 16),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFEE2E2),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFFECACA)),
-            ),
-            child: Text(
-              ctrl.error,
-              style: const TextStyle(fontSize: 13, color: Color(0xFF991B1B)),
-            ),
-          ),
+          ErrorAuth(ctrl.error),
 
         if (enCodigo) ..._pasoCodigo(context) else ..._pasoContrasena(context),
 
@@ -132,21 +122,13 @@ class _FormState extends StatelessWidget {
       ),
     ),
     const SizedBox(height: 10),
-    Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: List.generate(
-        6,
-        (i) => _DigitBox(
-          controller: ctrl.codeControllers[i],
-          focusNode: ctrl.codeFocusNodes[i],
-          nextFocus: i < 5 ? ctrl.codeFocusNodes[i + 1] : null,
-          prevFocus: i > 0 ? ctrl.codeFocusNodes[i - 1] : null,
-          onCompleto: () => ctrl.continuarAContrasena(),
-        ),
-      ),
+    CamposCodigo(
+      controllers: ctrl.codeControllers,
+      focusNodes: ctrl.codeFocusNodes,
+      onCompleto: () => ctrl.continuarAContrasena(),
     ),
     const SizedBox(height: 24),
-    _PrimaryButton(
+    BotonAuth(
       label: 'Continuar',
       loading: ctrl.loading,
       onPressed: () => ctrl.continuarAContrasena(),
@@ -176,7 +158,7 @@ class _FormState extends StatelessWidget {
       onSubmitted: (_) => ctrl.submit(),
     ),
     const SizedBox(height: 24),
-    _PrimaryButton(
+    BotonAuth(
       label: 'Cambiar contraseña',
       loading: ctrl.loading,
       onPressed: () => ctrl.submit(),
@@ -219,47 +201,12 @@ class _DoneState extends StatelessWidget {
           style: TextStyle(fontSize: 14, color: AppColors.kTextSecondary),
         ),
         const SizedBox(height: 28),
-        _PrimaryButton(
+        BotonAuth(
           label: 'Iniciar sesión',
           loading: false,
           onPressed: () => context.go('/login?resetSuccess=true'),
         ),
       ],
-    );
-  }
-}
-
-// ── Botón primario índigo ─────────────────────────────────────────────────────
-class _PrimaryButton extends StatelessWidget {
-  const _PrimaryButton({
-    required this.label,
-    required this.loading,
-    required this.onPressed,
-  });
-  final String label;
-  final bool loading;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      child: FilledButton(
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.kBlue,
-          foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          padding: const EdgeInsets.symmetric(vertical: 14),
-        ),
-        onPressed: loading ? null : onPressed,
-        child: loading
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-              )
-            : Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-      ),
     );
   }
 }
@@ -332,74 +279,6 @@ class _Field extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-// ── Caja de dígito (oscura sobre blanco) ──────────────────────────────────────
-class _DigitBox extends StatelessWidget {
-  const _DigitBox({
-    required this.controller,
-    required this.focusNode,
-    this.nextFocus,
-    this.prevFocus,
-    this.onCompleto,
-  });
-
-  final TextEditingController controller;
-  final FocusNode focusNode;
-  final FocusNode? nextFocus;
-  final FocusNode? prevFocus;
-  final VoidCallback? onCompleto;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 44,
-      height: 56,
-      child: TextField(
-        controller: controller,
-        focusNode: focusNode,
-        textAlign: TextAlign.center,
-        maxLength: 1,
-        keyboardType: TextInputType.number,
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        style: const TextStyle(
-          fontSize: 22,
-          fontWeight: FontWeight.w700,
-          color: AppColors.kTextPrimary,
-        ),
-        decoration: InputDecoration(
-          counterText: '',
-          contentPadding: EdgeInsets.zero,
-          filled: true,
-          fillColor: const Color(0xFFF8FAFC),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: Color(0xFFCBD5E1), width: 1.5),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: Color(0xFFCBD5E1), width: 1.5),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: AppColors.kBlue, width: 2),
-          ),
-        ),
-        onChanged: (v) {
-          if (v.isNotEmpty) {
-            if (nextFocus != null) {
-              FocusScope.of(context).requestFocus(nextFocus);
-            } else {
-              FocusScope.of(context).unfocus();
-              onCompleto?.call();
-            }
-          } else if (prevFocus != null) {
-            FocusScope.of(context).requestFocus(prevFocus);
-          }
-        },
-      ),
     );
   }
 }

@@ -10,7 +10,6 @@ import 'modules/auth/pages/login_page.dart';
 import 'modules/auth/pages/register_page.dart';
 import 'modules/auth/pages/reset_password_page.dart';
 import 'modules/auth/pages/verify_email_code_page.dart';
-import 'modules/auth/pages/verify_email_sent_page.dart';
 import 'modules/cocina/pages/cocina_page.dart';
 import 'modules/dashboard/pages/menu_hub_page.dart';
 import 'modules/dashboard/pages/mis_menus_page.dart';
@@ -55,8 +54,7 @@ bool _isPublicPath(String path) {
   if (path.startsWith('/menu/') || path.startsWith('/mesa/') || path.startsWith('/puntos/')) return true;
   if (path.startsWith('/invite/')) return true;
   if (path == '/login' || path == '/register') return true;
-  if (path == '/auth/verify-sent' ||
-      path == '/auth/verify-code' ||
+  if (path == '/auth/verify-code' ||
       path == '/auth/forgot-password' ||
       path == '/auth/reset-password') {
     return true;
@@ -297,16 +295,6 @@ GoRouter _buildRouter(AuthContext auth) {
               ? extra['fresh'] == true
               : state.uri.queryParameters['fresh'] == 'true';
           return VerifyEmailCodePage(email: email, fresh: fresh);
-        },
-      ),
-      GoRoute(
-        path: '/auth/verify-sent',
-        builder: (context, state) {
-          final extra = state.extra;
-          final email = extra is Map
-              ? extra['email']?.toString()
-              : extra as String?;
-          return VerifyEmailSentPage(email: email);
         },
       ),
       GoRoute(
