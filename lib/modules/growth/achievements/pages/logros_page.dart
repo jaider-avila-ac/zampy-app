@@ -355,7 +355,7 @@ class _InfoBanner extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
         ),
         child: const Text(
-          'El progreso es solo de este menú: sus visitas, sus "me encanta", sus reseñas y las '
+          'El progreso es solo de este menú: sus "me encanta", sus reseñas y las '
           'invitaciones hechas con su enlace. Los días que gane se aplican a este mismo menú.',
           style: TextStyle(fontSize: 12, color: Color(0xFF4F46E5), height: 1.5),
         ),

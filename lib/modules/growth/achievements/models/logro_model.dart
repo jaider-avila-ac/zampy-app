@@ -3,7 +3,7 @@ class LogroModel {
   final String  codigo;
   final String  nombre;
   final String? descripcion;
-  final String  condicion;    // 'ME_ENCANTAS' | 'VISITAS' | 'RESENAS' | 'INVITACIONES'
+  final String  condicion;    // 'ME_ENCANTAS' | 'RESENAS' | 'INVITACIONES'
   final int     cantidad;     // meta
   final int     progreso;     // actual
   final int     diasRecompensa;
