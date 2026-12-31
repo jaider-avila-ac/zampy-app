@@ -235,30 +235,34 @@ class _MenuPageState extends State<MenuPage> {
         ),
       );
 
+  Widget? _botonEncanta(MenuTheme theme) {
+    final slug = widget.menuSlug;
+    final codigo = widget.menuCodigo;
+    if (slug == null || codigo == null) return null;
+    if (!_conResenas || widget.staffMode || widget.esPropio || EdicionMenu.of(context) != null) return null;
+    return BotonEncanta(
+      menuSlug: slug,
+      menuCodigo: codigo,
+      theme: theme,
+      total: _meEncantas,
+      onTotal: (n) => setState(() => _meEncantas = n),
+    );
+  }
+
   // siempre a la vista: en un menú largo no hay que bajar hasta el final
-  List<Widget> _accionesCabecera(MenuTheme theme) => [
-        if ((widget.menuSlug, widget.menuCodigo) case (final slug?, final codigo?)
-            when _conResenas && !widget.staffMode && !widget.esPropio && EdicionMenu.of(context) == null)
-          BotonEncanta(
-            menuSlug: slug,
-            menuCodigo: codigo,
+  Widget? _botonResenas(MenuTheme theme) => !_conResenas
+      ? null
+      : ValueListenableBuilder(
+          valueListenable: _totalResenas,
+          builder: (_, n, _) => BotonCabecera(
+            icono: Icons.chat_bubble_outline,
+            etiqueta: 'Reseñas',
+            texto: 'Reseñas',
+            numero: n,
             theme: theme,
-            total: _meEncantas,
-            onTotal: (n) => setState(() => _meEncantas = n),
+            onTap: _abrirResenas,
           ),
-        if (_conResenas)
-          ValueListenableBuilder(
-            valueListenable: _totalResenas,
-            builder: (_, n, _) => BotonCabecera(
-              icono: Icons.chat_bubble_outline,
-              etiqueta: 'Reseñas',
-              texto: 'Reseñas',
-              numero: n,
-              theme: theme,
-              onTap: _abrirResenas,
-            ),
-          ),
-      ];
+        );
 
   void _toggleSearch() {
     setState(() {
@@ -391,7 +395,7 @@ class _MenuPageState extends State<MenuPage> {
               searchCtrl: _searchCtrl,
               onToggle: _toggleSearch,
               conVolver: widget.onAgregar == null,
-              acciones: _accionesCabecera(theme),
+              resenas: _botonResenas(theme),
               onSearchChange: (v) => setState(() => _searchQuery = v),
               onQr: (widget.showQrButton ?? widget.menuSlug != null)
                   ? (widget.menuSlug != null
@@ -409,6 +413,7 @@ class _MenuPageState extends State<MenuPage> {
                 info: info,
                 theme: theme,
                 horario: widget.menuData.horario,
+                encanta: _botonEncanta(theme),
               ),
             ),
 
@@ -867,15 +872,15 @@ class _NavbarRow extends StatelessWidget {
     required this.onToggle,
     required this.onSearchChange,
     required this.conVolver,
-    this.acciones = const [],
+    this.resenas,
     this.onQr,
   });
 
   /// En una mesa ya está la flecha de la franja de arriba.
   final bool conVolver;
 
-  /// Me encanta y reseñas; se esconden al buscar.
-  final List<Widget> acciones;
+  /// El botón de reseñas; se esconde al buscar.
+  final Widget? resenas;
   final MenuInfo info;
   final MenuTheme theme;
   final bool searchOpen;
@@ -925,7 +930,7 @@ class _NavbarRow extends StatelessWidget {
           ),
           const SizedBox(width: 8),
 
-          if (!searchOpen) ...acciones,
+          if (!searchOpen) ?resenas,
 
           // Botón QR
           if (onQr != null)

@@ -18,7 +18,11 @@ class Banner extends StatelessWidget {
     required this.info,
     required this.theme,
     this.horario,
+    this.encanta,
   });
+
+  /// El botón "me encanta" del menú, si quien lo ve puede darlo.
+  final Widget? encanta;
 
   final MenuInfo info;
   final MenuTheme theme;
@@ -209,6 +213,7 @@ class Banner extends StatelessWidget {
                   ],
                 ),
               ],
+              if (encanta case final boton?) ...[const SizedBox(height: 12), boton],
             ],
           ),
         ),

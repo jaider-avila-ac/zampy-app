@@ -5,11 +5,10 @@ import '../../../../components/ui/auth_required_modal.dart';
 import '../../../../context/auth_context.dart';
 import '../../../../context/likes_context.dart';
 import '../models/public_menu_model.dart';
-import 'boton_cabecera.dart';
 
 // Equivalente a src/modules/menu/public/components/BotonEncanta.jsx en React
 
-/// El "me encanta" del menú, siempre a la vista en la cabecera. [onTotal] recibe el total que devuelve el servidor.
+/// El "me encanta" del menú, en la portada. [onTotal] recibe el total que devuelve el servidor.
 class BotonEncanta extends StatefulWidget {
   const BotonEncanta({
     super.key,
@@ -55,14 +54,24 @@ class _BotonEncantaState extends State<BotonEncanta> {
   @override
   Widget build(BuildContext context) {
     final encanta = context.watch<LikesContext>().menuLiked(widget.menuCodigo);
-    return BotonCabecera(
-      icono: encanta ? Icons.favorite : Icons.favorite_border,
-      etiqueta: encanta ? 'Te encanta' : 'Me encanta',
-      texto: 'Me encanta',
-      numero: widget.total,
-      theme: widget.theme,
-      fondo: encanta ? const Color(0xFFEC4899) : null,
-      onTap: _enviando ? null : _alternar,
+    final t = widget.theme;
+    final color = encanta ? Colors.white : t.text;
+    const rosa = Color(0xFFDB2777);
+    return Semantics(
+      selected: encanta,
+      child: OutlinedButton.icon(
+        onPressed: _enviando ? null : _alternar,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: color,
+          backgroundColor: encanta ? rosa : t.surfaceAlt,
+          side: BorderSide(color: encanta ? rosa : t.border),
+          minimumSize: const Size(0, 40),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          shape: const StadiumBorder(),
+        ),
+        icon: Icon(encanta ? Icons.favorite : Icons.favorite_border, size: 16, color: color),
+        label: Text(widget.total > 0 ? 'Me encanta ${widget.total}' : 'Me encanta'),
+      ),
     );
   }
 }

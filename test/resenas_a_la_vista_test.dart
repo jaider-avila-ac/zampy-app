@@ -116,14 +116,14 @@ void main() {
   });
 
   for (final ancho in [320.0, 360.0, 900.0]) {
-    testWidgets('me encanta y reseñas siguen arriba al bajar ($ancho)', (tester) async {
+    testWidgets('me encanta en la portada y reseñas siempre arriba ($ancho)', (tester) async {
       await _con(
         tester,
         ancho: ancho,
         prueba: () async {
+          expect(find.text('Me encanta 12').hitTestable(), findsOneWidget);
           await tester.drag(find.byType(CustomScrollView), const Offset(0, -2500));
           await tester.pumpAndSettle();
-          expect(tester.getRect(_boton('Me encanta (12)')).bottom, lessThan(57));
           expect(tester.getRect(_boton('Reseñas (3)')).bottom, lessThan(57));
         },
       );
@@ -134,7 +134,7 @@ void main() {
     await _con(
       tester,
       prueba: () async {
-        await tester.tap(_boton('Me encanta (12)'));
+        await tester.tap(find.text('Me encanta 12'));
         await tester.pumpAndSettle();
         expect(find.text('Inicia sesión'), findsOneWidget);
       },
@@ -146,9 +146,9 @@ void main() {
       tester,
       sesion: true,
       prueba: () async {
-        await tester.tap(_boton('Me encanta (12)'));
+        await tester.tap(find.text('Me encanta 12'));
         await tester.pumpAndSettle();
-        expect(_boton('Te encanta (13)'), findsOneWidget);
+        expect(find.text('Me encanta 13'), findsOneWidget);
 
         await tester.tap(_boton('Reseñas (3)'));
         await tester.pumpAndSettle();
