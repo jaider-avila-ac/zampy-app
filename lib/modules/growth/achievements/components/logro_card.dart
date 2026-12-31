@@ -8,7 +8,6 @@ import '../../../../shared/app_colors.dart';
 ({IconData icon, String label}) _condicionMeta(String condicion) =>
     switch (condicion) {
       'ME_ENCANTAS'  => (icon: Icons.favorite_outline,   label: 'me encantas'),
-      'VISITAS'      => (icon: Icons.visibility_outlined, label: 'visitas'),
       'RESENAS'      => (icon: Icons.message_outlined,    label: 'reseñas'),
       'INVITACIONES' => (icon: Icons.group_outlined,      label: 'invitaciones completadas'),
       _              => (icon: Icons.emoji_events_outlined, label: condicion),

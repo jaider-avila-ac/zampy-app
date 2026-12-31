@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'api_client.dart';
 
-// Equivalente a src/services/logroService.js. Los logros son de cada menú: su progreso (visitas, "me encanta",
+// Equivalente a src/services/logroService.js. Los logros son de cada menú: su progreso ("me encanta",
 // reseñas e invitaciones de ese menú) y sus días, que solo se aplican a ese mismo menú. Todo por código público.
 
 class LogroService {
