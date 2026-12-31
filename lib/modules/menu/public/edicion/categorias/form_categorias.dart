@@ -104,7 +104,7 @@ class _FormCategoriasState extends State<FormCategorias> {
             ),
           ),
         const SizedBox(height: 12),
-        NuevaCategoria(categorias: lista, cupo: widget.cupo, onCrear: _c.crear, creando: _c.ocupado == 'nueva', bloqueado: _c.bloqueado),
+        NuevaCategoria(menuCodigo: widget.menuCodigo, categorias: lista, cupo: widget.cupo, onCrear: _c.crear, creando: _c.ocupado == 'nueva', bloqueado: _c.bloqueado),
       ],
     );
   }

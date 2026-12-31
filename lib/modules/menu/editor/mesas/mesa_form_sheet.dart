@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../services/mesa_service.dart';
+import '../../../../shared/borrador.dart';
 import '../../../orders/components/comun/envio.dart';
 import '../../../orders/components/comun/hoja_formulario.dart';
 import '../../../orders/models/mesa.dart';
@@ -18,10 +19,15 @@ class MesaFormSheet extends StatefulWidget {
   State<MesaFormSheet> createState() => _MesaFormSheetState();
 }
 
-class _MesaFormSheetState extends State<MesaFormSheet> with Envio {
+class _MesaFormSheetState extends State<MesaFormSheet> with Envio, ConBorrador {
   final _form = GlobalKey<FormState>();
   late final _nombre = TextEditingController(text: widget.mesa?.nombre ?? '');
   late final _capacidad = TextEditingController(text: widget.mesa?.capacidad?.toString() ?? '');
+
+  @override
+  String get claveBorrador => 'mesa-${widget.menu}-${widget.mesa?.codigo ?? 'nueva'}';
+  @override
+  Map<String, TextEditingController> get textosBorrador => {'nombre': _nombre, 'capacidad': _capacidad};
 
   @override
   void dispose() {

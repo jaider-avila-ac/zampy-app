@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../../services/image_upload_service.dart';
 import '../../../../../services/live_editor_service.dart';
 import '../../../../../services/public_api_service.dart';
+import '../../../../../shared/borrador.dart';
 import '../../../../../shared/location_cascade_input.dart';
 import '../../../create/models/create_menu_models.dart';
 import '../../models/public_menu_model.dart';
@@ -17,6 +18,8 @@ class FotoGaleria {
   const FotoGaleria.nueva(File this.archivo) : url = null;
   final String? url;
   final File? archivo;
+
+  Map<String, dynamic> aJson() => {'url': url, 'archivo': archivo?.path};
 }
 
 /// La información del negocio como "editar información" de un perfil: nombre y eslogan, categoría, ubicación, galería,
@@ -83,6 +86,27 @@ class InformacionNegocio extends ChangeNotifier {
 
   /// Sin nombre no se guarda, ni con un municipio escrito que no se eligió de la lista.
   bool get puedeGuardar => valor('name').isNotEmpty && !(ubicacion.municipio.isNotEmpty && !ubicacion.hasMunicipio);
+
+  /// Lo que no es texto, para el borrador del formulario.
+  Map<String, dynamic> otrosBorrador() => {
+        'categoria': categoria,
+        'ubicacion': ubicacion.toUbicacionJson(),
+        'galeria': [for (final f in galeria) f.aJson()],
+      };
+
+  void aplicarBorrador(Map<String, dynamic> datos) {
+    categoria = datos['categoria'] as String? ?? categoria;
+    ubicacion = LocationCascadeValue.deBorrador(datos['ubicacion'], ubicacion);
+    if (datos['galeria'] case final List fotos) {
+      galeria = [
+        for (final f in fotos)
+          if (f['url'] case final String url)
+            FotoGaleria.url(url)
+          else if (fotoDeBorrador(f['archivo']) case final archivo?)
+            FotoGaleria.nueva(archivo),
+      ];
+    }
+  }
 
   void setCategoria(String? c) {
     categoria = c ?? '';

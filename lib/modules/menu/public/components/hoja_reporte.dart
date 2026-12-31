@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' hide MenuTheme;
 
 import '../../../../services/interaccion_service.dart';
+import '../../../../shared/borrador.dart';
 import '../../../../shared/accion.dart';
 import '../models/public_menu_model.dart';
 import 'hoja_menu.dart';
@@ -18,10 +19,19 @@ class HojaReporte extends StatefulWidget {
   State<HojaReporte> createState() => _HojaReporteState();
 }
 
-class _HojaReporteState extends State<HojaReporte> with Accion {
+class _HojaReporteState extends State<HojaReporte> with Accion, ConBorrador {
   final _detalle = TextEditingController();
   List<MotivoReporte> _motivos = const [];
   String? _motivo;
+
+  @override
+  String get claveBorrador => 'reporte-${widget.menuSlug}-${widget.resena ?? 'menu'}';
+  @override
+  Map<String, TextEditingController> get textosBorrador => {'detalle': _detalle};
+  @override
+  Map<String, dynamic> otrosBorrador() => {'motivo': _motivo};
+  @override
+  void aplicarBorrador(Map<String, dynamic> datos) => _motivo = datos['motivo'] as String? ?? _motivo;
 
   @override
   void initState() {
@@ -41,7 +51,9 @@ class _HojaReporteState extends State<HojaReporte> with Accion {
   Future<void> _enviar() async {
     final ok = await intentar(() => InteraccionService.reportar(widget.menuSlug,
         motivo: _motivo!, detalle: _detalle.text.trim(), resena: widget.resena));
-    if (ok && mounted) Navigator.pop(context, true);
+    if (!ok || !mounted) return;
+    borradorGuardado();
+    Navigator.pop(context, true);
   }
 
   @override

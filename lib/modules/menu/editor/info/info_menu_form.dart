@@ -9,6 +9,7 @@ import '../../../../services/geography_service.dart';
 import '../../../../services/image_upload_service.dart';
 import '../../../../services/live_editor_service.dart';
 import '../../../../shared/app_colors.dart';
+import '../../../../shared/borrador.dart';
 import '../live/editor_models.dart';
 
 // Equivalente a src/modules/menu/editor/MenuInfoPage.jsx en React: toda la información del menú en una sola
@@ -27,7 +28,7 @@ class InfoMenuForm extends StatefulWidget {
   State<InfoMenuForm> createState() => _InfoMenuFormState();
 }
 
-class _InfoMenuFormState extends State<InfoMenuForm> {
+class _InfoMenuFormState extends State<InfoMenuForm> with ConBorrador {
   final _horarioKey = GlobalKey();
   late final TextEditingController _name;
   late final TextEditingController _slogan;
@@ -59,6 +60,49 @@ class _InfoMenuFormState extends State<InfoMenuForm> {
   String? _pais;
   String? _division;
   bool _loadingLocation = false;
+
+  // el horario se edita en su propia pantalla: su borrador va aparte. Los campos llevan el nombre con que se guardan,
+  // porque cada tarjeta se guarda por separado
+  @override
+  String get claveBorrador => '${widget.enfocarHorario ? 'horario' : 'datos'}-${widget.menu.codigo}';
+  @override
+  Map<String, TextEditingController> get textosBorrador => {
+    'name': _name,
+    'slogan': _slogan,
+    'slug': _slug,
+    'phone': _phone,
+    'whatsapp': _whatsapp,
+    'email': _email,
+    'instagram': _instagram,
+    'facebook': _facebook,
+    'tiktok': _tiktok,
+    'website': _website,
+    'address': _address,
+  };
+  @override
+  Map<String, dynamic> otrosBorrador() => {
+    'pedidosActivos': _pedidos,
+    'pedidosModo': _pedidosModo,
+    'horario': _horario,
+    'municipioCodigo': {'pais': _pais, 'division': _division, 'municipio': _municipioCodigo},
+  };
+  @override
+  void aplicarBorrador(Map<String, dynamic> datos) {
+    _pedidos = datos['pedidosActivos'] as bool? ?? _pedidos;
+    _pedidosModo = datos['pedidosModo'] as String? ?? _pedidosModo;
+    if (datos['horario'] case final Map<String, dynamic> horario) _horario = _copySchedule(horario);
+    if (datos['municipioCodigo'] case final Map lugar) _recuperarLugar(lugar);
+  }
+
+  // cada lista depende de la anterior: se eligen en orden
+  Future<void> _recuperarLugar(Map lugar) async {
+    if (_paises.isEmpty) await _loadPaises();
+    if (!mounted || _paises.isEmpty) return;
+    await _pickCountry(lugar['pais'] as String?);
+    if (!mounted) return;
+    if (_divisiones.any((d) => d.codigo == lugar['division'])) await _pickDivision(lugar['division'] as String);
+    if (mounted) setState(() => _municipioCodigo = lugar['municipio'] as String?);
+  }
 
   @override
   void initState() {
@@ -184,6 +228,7 @@ class _InfoMenuFormState extends State<InfoMenuForm> {
     setState(() => _busy = true);
     try {
       await LiveEditorService.saveSection(widget.menu.codigo, section, body);
+      borradorGuardado(body.keys);
       await widget.onChanged();
       if (mounted) _snack('Guardado.');
     } catch (e) {
@@ -302,6 +347,7 @@ class _InfoMenuFormState extends State<InfoMenuForm> {
     setState(() => _busy = true);
     try {
       await LiveEditorService.saveHorario(widget.menu.codigo, _horario);
+      borradorGuardado(const ['horario']);
       await widget.onChanged();
       if (mounted) _snack('Horario guardado.');
     } catch (e) {

@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../context/auth_context.dart';
 import '../../../services/app_cache.dart';
 import '../../../services/profile_service.dart';
+import '../../../shared/borrador.dart';
 import '../../../shared/location_cascade_input.dart';
 
 // Equivalente a src/modules/profile/hooks/useProfile.js en React
@@ -12,16 +13,52 @@ import '../../../shared/location_cascade_input.dart';
 String _msg(Object e) => e.toString().replaceFirst('Exception: ', '');
 
 class UseProfile extends ChangeNotifier {
-  UseProfile({required this.auth}) {
+  UseProfile({required this.auth, this.alRecuperar}) {
     _nombre   = auth.user?['nombre']   as String? ?? '';
     _apellido = auth.user?['apellido'] as String? ?? '';
     _telefono            = auth.user?['telefono']            as String? ?? '';
     _direccion           = auth.user?['direccion']           as String? ?? '';
     _direccionReferencia = auth.user?['direccionReferencia'] as String? ?? '';
-    _loadMe();
+    _loadMe().whenComplete(_conservar);
   }
 
   final AuthContext auth;
+
+  /// Cómo avisar que volvió lo que se había escrito.
+  final void Function(VoidCallback descartar)? alRecuperar;
+  Borrador? _borrador;
+  int _datosVersion = 0; // reconstruye nombre y apellido al recuperar el borrador
+  int get datosVersion => _datosVersion;
+
+  // empieza cuando ya llegó lo guardado en el servidor, para comparar contra eso. Las contraseñas no se conservan
+  void _conservar() {
+    if (_disposed) return;
+    _borrador = Borrador(
+      clave: 'perfil',
+      otros: () => {
+        'nombre': _nombre,
+        'apellido': _apellido,
+        'telefono': _telefono,
+        'direccion': _direccion,
+        'direccionReferencia': _direccionReferencia,
+        'ubicacion': _ubicacion.toUbicacionJson(),
+      },
+      aplicar: (datos) {
+        _nombre = datos['nombre'] as String? ?? _nombre;
+        _apellido = datos['apellido'] as String? ?? _apellido;
+        _telefono = datos['telefono'] as String? ?? _telefono;
+        _direccion = datos['direccion'] as String? ?? _direccion;
+        _direccionReferencia = datos['direccionReferencia'] as String? ?? _direccionReferencia;
+        _ubicacion = LocationCascadeValue.deBorrador(datos['ubicacion'], _ubicacion);
+        _datosVersion++;
+        _contactoVersion++;
+        _ubicacionVersion++;
+        _notify();
+      },
+      escuchar: [this],
+      alRecuperar: alRecuperar,
+    );
+  }
   bool _disposed = false;
 
   static const _tiposImagen = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
@@ -209,6 +246,7 @@ class UseProfile extends ChangeNotifier {
       });
       _fotoFile = null;
       _saved = true;
+      _borrador?.guardado(const ['nombre', 'apellido']);
       _savedTimer = _flash(_savedTimer, () => _saved = false);
     } catch (e) {
       _errorPerfil = _msg(e);
@@ -237,6 +275,7 @@ class UseProfile extends ChangeNotifier {
       await auth.updateUser({'requiereUbicacion': false});
       AppCache.invalidate('perfil');
       _savedUbicacion = true;
+      _borrador?.guardado(const ['ubicacion']);
       _savedUbicacionTimer =
           _flash(_savedUbicacionTimer, () => _savedUbicacion = false);
     } catch (e) {
@@ -269,6 +308,7 @@ class UseProfile extends ChangeNotifier {
         'direccionReferencia': _direccionReferencia,
       });
       _savedContact = true;
+      _borrador?.guardado(const ['telefono', 'direccion', 'direccionReferencia']);
       _savedContactTimer =
           _flash(_savedContactTimer, () => _savedContact = false);
     } catch (e) {
@@ -313,6 +353,7 @@ class UseProfile extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _borrador?.dispose();
     _savedTimer?.cancel();
     _savedPwdTimer?.cancel();
     _savedUbicacionTimer?.cancel();

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../shared/accion.dart';
 import '../../../../shared/app_colors.dart';
+import '../../../../shared/borrador.dart';
 import '../../../club/models/club.dart';
 import '../../../orders/components/comun/hoja_formulario.dart';
 import '../shared/seccion_tarjeta.dart';
@@ -17,15 +18,30 @@ class ReglasClub extends StatefulWidget {
   State<ReglasClub> createState() => _ReglasClubState();
 }
 
-class _ReglasClubState extends State<ReglasClub> with Accion {
+class _ReglasClubState extends State<ReglasClub> with Accion, ConBorrador {
   Club get _club => widget.ctrl.club!;
   late final _pesos = TextEditingController(text: '${_club.pesosPorPunto}');
   late final _minima = TextEditingController(text: '${_club.compraMinima}');
   late int _meses = _club.mesesVigencia;
 
+  @override
+  String get claveBorrador => 'club-${widget.ctrl.menu}';
+  @override
+  Map<String, TextEditingController> get textosBorrador => {'pesos': _pesos, 'minima': _minima};
+  @override
+  Map<String, dynamic> otrosBorrador() => {'meses': _meses};
+  @override
+  void aplicarBorrador(Map<String, dynamic> datos) => _meses = datos['meses'] as int? ?? _meses;
+
   int get _pesosNuevos => int.tryParse(_pesos.text) ?? 0;
   int get _minimaNueva => int.tryParse(_minima.text) ?? 0;
   bool get _cambio => _pesosNuevos != _club.pesosPorPunto || _minimaNueva != _club.compraMinima || _meses != _club.mesesVigencia;
+
+  Future<void> _guardar() async {
+    final listo = await intentar(
+        () => widget.ctrl.guardar(pesosPorPunto: _pesosNuevos, mesesVigencia: _meses, compraMinima: _minimaNueva));
+    if (listo) borradorGuardado();
+  }
 
   @override
   void dispose() {
@@ -74,8 +90,7 @@ class _ReglasClubState extends State<ReglasClub> with Accion {
         BotonGuardar(
           texto: 'Guardar',
           guardando: enviando,
-          onPressed: () => intentar(
-              () => widget.ctrl.guardar(pesosPorPunto: _pesosNuevos, mesesVigencia: _meses, compraMinima: _minimaNueva)),
+          onPressed: _guardar,
         ),
       ],
     ]);

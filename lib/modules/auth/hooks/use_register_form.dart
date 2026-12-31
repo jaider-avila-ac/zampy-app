@@ -2,11 +2,30 @@ import 'package:flutter/material.dart';
 
 import '../../../services/auth_service.dart';
 import '../../../services/invite_store.dart';
+import '../../../shared/borrador.dart';
 import '../../../shared/location_cascade_input.dart';
 
 // Equivalente a src/modules/auth/hooks/useRegisterForm.js en React
 
 class UseRegisterForm extends ChangeNotifier {
+  /// [alRecuperar]: cómo avisar que volvió lo que se había escrito.
+  UseRegisterForm({void Function(VoidCallback descartar)? alRecuperar}) {
+    // la contraseña y la casilla de los términos no se conservan
+    _borrador = Borrador(
+      clave: 'registro',
+      textos: {'nombre': nombreCtrl, 'apellido': apellidoCtrl, 'email': emailCtrl},
+      otros: () => {'telefono': _telefono, 'ubicacion': _ubicacion.toUbicacionJson()},
+      aplicar: (datos) {
+        _telefono = datos['telefono'] as String? ?? _telefono;
+        _ubicacion = LocationCascadeValue.deBorrador(datos['ubicacion'], _ubicacion);
+        notifyListeners();
+      },
+      escuchar: [this],
+      alRecuperar: alRecuperar,
+    );
+  }
+
+  late final Borrador _borrador;
   final nombreCtrl = TextEditingController();
   final apellidoCtrl = TextEditingController();
   final emailCtrl = TextEditingController();
@@ -99,6 +118,7 @@ class UseRegisterForm extends ChangeNotifier {
         aceptaTerminos: true,
       );
       await InviteStore.clear();
+      _borrador.guardado();
       return email;
     } on AuthServiceException catch (e) {
       if (e.message == 'CODE_PENDING') {
@@ -118,6 +138,7 @@ class UseRegisterForm extends ChangeNotifier {
 
   @override
   void dispose() {
+    _borrador.dispose();
     nombreCtrl.dispose();
     apellidoCtrl.dispose();
     emailCtrl.dispose();

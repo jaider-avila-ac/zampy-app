@@ -60,6 +60,15 @@ class LocationCascadeValue {
     if (address.trim().isNotEmpty) 'address': address.trim(),
   };
 
+  /// La que quedó en el borrador de un formulario, o [actual] si no cambió.
+  static LocationCascadeValue deBorrador(Object? json, LocationCascadeValue actual) =>
+      json is! Map
+      ? actual
+      : LocationCascadeValue.fromUbicacion(
+          Map<String, dynamic>.from(json),
+          address: json['address'] as String? ?? '',
+        );
+
   factory LocationCascadeValue.fromUbicacion(
     Map<String, dynamic>? u, {
     String address = '',

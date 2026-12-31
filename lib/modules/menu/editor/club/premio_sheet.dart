@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../shared/borrador.dart';
 import '../../../club/models/club.dart';
 import '../../../orders/components/comun/envio.dart';
 import '../../../orders/components/comun/hoja_formulario.dart';
@@ -9,8 +10,9 @@ import 'costo_premio.dart';
 
 /// Crear ([premio] null) o cambiar un premio, diciendo de una vez cuánto le cuesta al dueño.
 class PremioSheet extends StatefulWidget {
-  const PremioSheet({super.key, this.premio, required this.pesosPorPunto, required this.onGuardar});
+  const PremioSheet({super.key, required this.menu, this.premio, required this.pesosPorPunto, required this.onGuardar});
 
+  final String menu;
   final Premio? premio;
   final int pesosPorPunto;
   final Future<void> Function(String? codigo, {required String nombre, required int valor, required int puntos}) onGuardar;
@@ -19,10 +21,15 @@ class PremioSheet extends StatefulWidget {
   State<PremioSheet> createState() => _PremioSheetState();
 }
 
-class _PremioSheetState extends State<PremioSheet> with Envio {
+class _PremioSheetState extends State<PremioSheet> with Envio, ConBorrador {
   late final _nombre = TextEditingController(text: widget.premio?.nombre);
   late final _valor = TextEditingController(text: widget.premio == null ? '' : '${widget.premio!.valor.toInt()}');
   late final _puntos = TextEditingController(text: widget.premio == null ? '' : '${widget.premio!.puntos}');
+
+  @override
+  String get claveBorrador => 'premio-${widget.menu}-${widget.premio?.codigo ?? 'nuevo'}';
+  @override
+  Map<String, TextEditingController> get textosBorrador => {'nombre': _nombre, 'valor': _valor, 'puntos': _puntos};
 
   int get _pesos => int.tryParse(_valor.text) ?? 0;
   int get _cuantos => int.tryParse(_puntos.text) ?? 0;

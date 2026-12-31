@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' hide MenuTheme;
 import 'package:provider/provider.dart';
 import '../../../../components/ui/imagen_red.dart';
+import '../../../../shared/borrador.dart';
 import '../../../../shared/responsive.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -49,7 +50,7 @@ class CartSheet extends StatefulWidget {
   State<CartSheet> createState() => _CartSheetState();
 }
 
-class _CartSheetState extends State<CartSheet> {
+class _CartSheetState extends State<CartSheet> with ConBorrador {
   late final TextEditingController _telefono;
   late final TextEditingController _direccion;
   late final TextEditingController _referencia;
@@ -62,6 +63,15 @@ class _CartSheetState extends State<CartSheet> {
   // Se conserva mientras no cambie el pedido: un reintento tras un fallo no lo duplica.
   String _requestId = PedidoService.nuevoRequestId();
   String _firma = '';
+
+  @override
+  String get claveBorrador => 'pedido-${widget.menuCodigo}';
+  @override
+  Map<String, TextEditingController> get textosBorrador => {
+        'telefono': _telefono,
+        'direccion': _direccion,
+        'referencia': _referencia,
+      };
 
   @override
   void initState() {
@@ -120,6 +130,7 @@ class _CartSheetState extends State<CartSheet> {
           items: items,
         );
         cart.clearCart();
+        borradorGuardado();
         final url = r['waUrl']?.toString() ?? '';
         if (url.isNotEmpty) await abrirUrl(url);
         if (mounted) Navigator.of(context).pop();
@@ -137,6 +148,7 @@ class _CartSheetState extends State<CartSheet> {
         premio: premio,
       );
       cart.clearCart();
+      borradorGuardado();
       _club?.recargar();
       if (!mounted) return;
       setState(() {

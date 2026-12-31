@@ -5,6 +5,7 @@ import '../../../components/ui/imagen_red.dart';
 import '../../../context/auth_context.dart';
 import '../../../shared/app_colors.dart';
 import '../../../shared/app_header.dart';
+import '../../../shared/borrador.dart';
 import '../../../shared/location_cascade_input.dart';
 import '../../../shared/telefono_input.dart';
 import '../../../components/layout/sidebar.dart';
@@ -20,7 +21,12 @@ class ProfilePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final auth = context.read<AuthContext>();
     return ChangeNotifierProvider(
-      create: (_) => UseProfile(auth: auth),
+      create: (_) => UseProfile(
+        auth: auth,
+        alRecuperar: (descartar) {
+          if (context.mounted) avisarBorrador(context, descartar);
+        },
+      ),
       child: const _ProfileView(),
     );
   }
@@ -88,6 +94,7 @@ class _PersonalDataCard extends StatelessWidget {
 
           // ── Nombre ─────────────────────────────────────────────────────
           _LabeledField(
+            key: ValueKey('nombre-${ctrl.datosVersion}'),
             label:    'Nombre',
             value:    ctrl.nombre,
             onChanged: ctrl.setNombre,
@@ -96,6 +103,7 @@ class _PersonalDataCard extends StatelessWidget {
 
           // ── Apellido ───────────────────────────────────────────────────
           _LabeledField(
+            key: ValueKey('apellido-${ctrl.datosVersion}'),
             label:    'Apellido',
             value:    ctrl.apellido,
             onChanged: ctrl.setApellido,

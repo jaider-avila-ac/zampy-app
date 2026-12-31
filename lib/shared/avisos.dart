@@ -7,15 +7,18 @@ import 'app_colors.dart';
 /// El aviso en pantalla: uno a la vez, el nuevo reemplaza al anterior.
 OverlayEntry? _actual;
 
+typedef AccionAviso = ({String texto, VoidCallback alTocar});
+
 /// Aviso corto al pie de la pantalla (equivale a useToast de React). Va en la capa más alta de la app, así se ve también
 /// con un panel o un diálogo abierto: un SnackBar quedaría tapado detrás.
-void avisar(BuildContext context, String texto, {bool error = false}) {
+/// [accion]: un botón dentro del aviso, que entonces dura más.
+void avisar(BuildContext context, String texto, {bool error = false, AccionAviso? accion}) {
   final capa = Overlay.maybeOf(context, rootOverlay: true);
   if (capa == null) return;
   _quitar(_actual);
   late final OverlayEntry entrada;
   entrada = OverlayEntry(
-    builder: (_) => _Aviso(texto: texto, error: error, alCerrar: () => _quitar(entrada)),
+    builder: (_) => _Aviso(texto: texto, error: error, accion: accion, alCerrar: () => _quitar(entrada)),
   );
   _actual = entrada;
   capa.insert(entrada);
@@ -28,18 +31,19 @@ void _quitar(OverlayEntry? entrada) {
 }
 
 class _Aviso extends StatefulWidget {
-  const _Aviso({required this.texto, required this.error, required this.alCerrar});
+  const _Aviso({required this.texto, required this.error, required this.alCerrar, this.accion});
 
   final String texto;
   final bool error;
   final VoidCallback alCerrar;
+  final AccionAviso? accion;
 
   @override
   State<_Aviso> createState() => _AvisoState();
 }
 
 class _AvisoState extends State<_Aviso> {
-  late final Timer _cierre = Timer(const Duration(seconds: 4), widget.alCerrar);
+  late final Timer _cierre = Timer(Duration(seconds: widget.accion == null ? 4 : 10), widget.alCerrar);
 
   @override
   void initState() {
@@ -75,9 +79,19 @@ class _AvisoState extends State<_Aviso> {
                     borderRadius: BorderRadius.circular(12),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: Text(widget.texto, style: const TextStyle(fontSize: 14, color: Colors.white)),
+                      child: Row(
+                        children: [
+                          Expanded(child: Text(widget.texto, style: const TextStyle(fontSize: 14, color: Colors.white))),
+                          if (widget.accion case final accion?)
+                            TextButton(
+                              onPressed: () {
+                                accion.alTocar();
+                                widget.alCerrar();
+                              },
+                              style: TextButton.styleFrom(foregroundColor: Colors.white),
+                              child: Text(accion.texto, style: const TextStyle(fontWeight: FontWeight.w700)),
+                            ),
+                        ],
                       ),
                     ),
                   ),

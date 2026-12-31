@@ -6,6 +6,7 @@ import '../../../../context/auth_context.dart';
 import '../../../../context/likes_context.dart';
 import '../../../../services/auth_redirect.dart';
 import '../../../../services/interaccion_service.dart';
+import '../../../../shared/borrador.dart';
 import '../../../../shared/confirmar_dialog.dart';
 import '../../../orders/hooks/pagina_cursor.dart' show mensaje;
 import '../models/public_menu_model.dart';
@@ -73,7 +74,7 @@ class ReviewsSection extends StatefulWidget {
   State<ReviewsSection> createState() => _ReviewsSectionState();
 }
 
-class _ReviewsSectionState extends State<ReviewsSection> {
+class _ReviewsSectionState extends State<ReviewsSection> with ConBorrador {
   List<ReviewModel> _reviews = [];
   int _encantaTotal = 0;
   bool _meEncanta = false;
@@ -88,6 +89,11 @@ class _ReviewsSectionState extends State<ReviewsSection> {
   final _ctrl = TextEditingController();
 
   bool get _isDemo => widget.menuSlug == null;
+
+  @override
+  String? get claveBorrador => _isDemo ? null : 'resena-${widget.menuSlug}';
+  @override
+  Map<String, TextEditingController> get textosBorrador => {'texto': _ctrl};
 
   @override
   void initState() {
@@ -220,6 +226,7 @@ class _ReviewsSectionState extends State<ReviewsSection> {
           _myReview = true;
           _ctrl.clear();
         });
+        borradorGuardado();
         _showSnack('¡Gracias por tu opinión!');
       }
     } catch (e) {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../shared/app_colors.dart';
+import '../../../../shared/borrador.dart';
 import '../../hooks/pagina_cursor.dart' show mensaje;
 
 /// Enviar un formulario de una hoja: evita el doble envío, muestra el error sin cerrarla y, si sale bien, la cierra
@@ -17,6 +18,7 @@ mixin Envio<T extends StatefulWidget> on State<T> {
     });
     try {
       final resultado = await accion();
+      if (this case final ConBorrador formulario) formulario.borradorGuardado();
       if (mounted) Navigator.pop(context, resultado ?? true);
     } catch (e) {
       if (mounted) {
