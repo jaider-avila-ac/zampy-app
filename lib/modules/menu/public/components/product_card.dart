@@ -206,8 +206,9 @@ class ProductCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           // Precio: promo (tachado el original + promo en el color del tema), o precio normal
-                          if (product.hasPromo) ...[
-                            Column(
+                          // un precio largo en un teléfono angosto se encoge en vez de salirse
+                          Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: product.hasPromo
+                            ? Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -228,18 +229,16 @@ class ProductCard extends StatelessWidget {
                                   ),
                                 ),
                               ],
-                            ),
-                          ] else
-                            Text(
+                            )
+                            : Text(
                               '\$${_fmt(product.price)}',
                               style: TextStyle(
                                 fontWeight: FontWeight.w900,
                                 fontSize: 16,
                                 color: t.primary,
                               ),
-                            ),
-
-                          const Spacer(),
+                            ))),
+                          const SizedBox(width: 6),
 
                           // Botón "Ver más" — fondo transparente, borde primary 1.5px
                           GestureDetector(
