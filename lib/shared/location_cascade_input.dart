@@ -262,90 +262,10 @@ class _LocationCascadeInputState extends State<LocationCascadeInput> {
                   );
                 },
         ),
-        const SizedBox(height: 10),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              child: DropdownButtonFormField<String>(
-                key: ValueKey(
-                  'division-${selectedDivision ?? 'none'}-${_divisiones.length}',
-                ),
-                initialValue: selectedDivision,
-                isExpanded: true,
-                decoration: _decoration(
-                  hint: !hasPais
-                      ? 'Primero elige el país'
-                      : _loadingDivisiones
-                      ? 'Cargando…'
-                      : 'Seleccionar…',
-                  label: divisionLabel,
-                ),
-                items: _divisiones
-                    .map(
-                      (d) => DropdownMenuItem(
-                        value: d.codigo,
-                        child: Text(d.nombre, overflow: TextOverflow.ellipsis),
-                      ),
-                    )
-                    .toList(),
-                onChanged: !hasPais || _loadingDivisiones
-                    ? null
-                    : (codigo) {
-                        if (codigo == null) return;
-                        final division = _divisiones.firstWhere(
-                          (d) => d.codigo == codigo,
-                          orElse: () => _divisiones.first,
-                        );
-                        widget.onChange(
-                          value.copyWith(
-                            divisionCodigo: division.codigo,
-                            divisionTipo: division.tipo,
-                            clearMunicipio: true,
-                          ),
-                        );
-                      },
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: InkWell(
-                onTap: hasDivision ? _pickMunicipio : null,
-                borderRadius: BorderRadius.circular(12),
-                child: InputDecorator(
-                  decoration: _decoration(
-                    hint: !hasDivision
-                        ? 'Primero elige la división'
-                        : 'Seleccionar…',
-                    label: 'Municipio / Ciudad',
-                    enabled: hasDivision,
-                  ),
-                  // Mismo aspecto que el dropdown de departamento: flecha abajo (sin lupa).
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          value.municipio.isNotEmpty ? value.municipio : '',
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 16,
-                            color: value.municipio.isNotEmpty
-                                ? AppColors.kTextPrimary
-                                : AppColors.kTextMuted,
-                          ),
-                        ),
-                      ),
-                      const Icon(
-                        Icons.arrow_drop_down,
-                        size: 24,
-                        color: Color(0xFF64748B),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
+        const SizedBox(height: 14),
+        _dosCampos(
+          _campoDivision(value, divisionLabel, selectedDivision, hasPais),
+          _campoMunicipio(value, divisionLabel, hasPais, hasDivision),
         ),
         if (value.municipio.isNotEmpty || hasDivision) ...[
           const SizedBox(height: 4),
@@ -386,6 +306,112 @@ class _LocationCascadeInputState extends State<LocationCascadeInput> {
     );
   }
 
+  /// En un teléfono, uno debajo del otro para que el texto se lea completo; en pantallas anchas, uno al lado del otro.
+  Widget _dosCampos(Widget primero, Widget segundo) => LayoutBuilder(
+    builder: (context, espacio) => espacio.maxWidth < 480
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [primero, const SizedBox(height: 14), segundo],
+          )
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: primero),
+              const SizedBox(width: 10),
+              Expanded(child: segundo),
+            ],
+          ),
+  );
+
+  Widget _campoDivision(
+    LocationCascadeValue value,
+    String etiqueta,
+    String? elegida,
+    bool hasPais,
+  ) {
+    return DropdownButtonFormField<String>(
+      key: ValueKey('division-${elegida ?? 'none'}-${_divisiones.length}'),
+      initialValue: elegida,
+      isExpanded: true,
+      decoration: _decoration(
+        hint: !hasPais
+            ? 'Primero elige el país'
+            : _loadingDivisiones
+            ? 'Cargando…'
+            : 'Seleccionar…',
+        label: etiqueta,
+        enabled: hasPais,
+      ),
+      items: _divisiones
+          .map(
+            (d) => DropdownMenuItem(
+              value: d.codigo,
+              child: Text(d.nombre, overflow: TextOverflow.ellipsis),
+            ),
+          )
+          .toList(),
+      onChanged: !hasPais || _loadingDivisiones
+          ? null
+          : (codigo) {
+              if (codigo == null) return;
+              final division = _divisiones.firstWhere(
+                (d) => d.codigo == codigo,
+                orElse: () => _divisiones.first,
+              );
+              widget.onChange(
+                value.copyWith(
+                  divisionCodigo: division.codigo,
+                  divisionTipo: division.tipo,
+                  clearMunicipio: true,
+                ),
+              );
+            },
+    );
+  }
+
+  // se elige en una hoja con buscador, pero se ve igual que las otras dos listas
+  Widget _campoMunicipio(
+    LocationCascadeValue value,
+    String etiquetaDivision,
+    bool hasPais,
+    bool activo,
+  ) {
+    final elegido = value.municipio.isNotEmpty;
+    final tema = Theme.of(context);
+    return InkWell(
+      onTap: activo ? _pickMunicipio : null,
+      borderRadius: BorderRadius.circular(12),
+      child: InputDecorator(
+        decoration: _decoration(label: 'Municipio / Ciudad', enabled: activo),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                elegido
+                    ? value.municipio
+                    : activo
+                    ? 'Seleccionar…'
+                    : hasPais
+                    ? 'Elige ${etiquetaDivision.toLowerCase()}'
+                    : 'Primero elige el país',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: tema.textTheme.titleMedium?.copyWith(
+                  color: elegido ? null : tema.hintColor,
+                ),
+              ),
+            ),
+            Icon(
+              Icons.arrow_drop_down,
+              size: 24,
+              color: activo ? const Color(0xFF64748B) : tema.disabledColor,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   InputDecoration _decoration({
     String? hint,
     String? label,
@@ -393,6 +419,7 @@ class _LocationCascadeInputState extends State<LocationCascadeInput> {
   }) {
     return InputDecoration(
       hintText: hint,
+      hintMaxLines: 1,
       labelText: label,
       isDense: true,
       filled: true,
