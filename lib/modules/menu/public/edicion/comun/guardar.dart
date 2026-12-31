@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../../shared/app_colors.dart';
 import '../../../../../shared/avisos.dart';
+import '../../../../../shared/borrador.dart';
 
 export '../../../../../shared/avisos.dart' show avisar;
 
@@ -25,6 +26,7 @@ mixin GuardarSeccion<T extends StatefulWidget> on State<T> {
     setState(() => guardando = true);
     try {
       await fn();
+      if (this case final ConBorrador formulario) formulario.borradorGuardado();
       if (mounted) avisar(context, mensaje);
       await onListo();
     } catch (e) {

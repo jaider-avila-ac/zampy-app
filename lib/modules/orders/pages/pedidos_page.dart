@@ -374,7 +374,15 @@ class _PedidoCardState extends State<_PedidoCard> {
                       : const Icon(Icons.check_circle_outline, size: 18),
                   label: const Text('Ya lo recibí'),
                 ),
-              if (estado == 'entregado') const Icon(Icons.check_circle, size: 18, color: AppColors.kBlueLight),
+              if (estado == 'entregado')
+                if (p['menuSlug'] case final String slug)
+                  TextButton.icon(
+                    onPressed: () => context.push('/menu/$slug?resenas=1'),
+                    icon: const Icon(Icons.chat_bubble_outline, size: 16),
+                    label: const Text('Dejar reseña'),
+                  )
+                else
+                  const Icon(Icons.check_circle, size: 18, color: AppColors.kBlueLight),
               if (estado == 'cancelado') const Icon(Icons.cancel, size: 18, color: AppColors.kTextMuted),
             ],
           ),

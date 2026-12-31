@@ -7,6 +7,7 @@ import '../services/api_client.dart';
 import '../services/app_cache.dart';
 import '../services/auth_service.dart';
 import '../services/invite_store.dart';
+import '../services/borradores.dart';
 
 // Equivalente a src/context/AuthContext.jsx en React
 // Provee: user, isLoggedIn, token, refreshToken, login(), logout(), updateUser()
@@ -119,6 +120,7 @@ class AuthContext extends ChangeNotifier {
     AppCache.clearUserData();
     // Igual que el logout de React (localStorage.clear() salvo '_vt').
     await InviteStore.clear().catchError((_) {});
+    await Borradores.borrarTodos();
     notifyListeners();
   }
 

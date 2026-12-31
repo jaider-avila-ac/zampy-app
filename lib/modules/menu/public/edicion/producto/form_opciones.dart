@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../../services/live_editor_service.dart';
 import '../../../../../shared/app_colors.dart';
+import '../../../../../shared/borrador.dart';
 import '../../models/public_menu_model.dart';
 import '../comun/guardar.dart';
 import 'opciones_producto.dart';
@@ -43,9 +44,29 @@ class FormOpciones extends StatefulWidget {
   State<FormOpciones> createState() => _FormOpcionesState();
 }
 
-class _FormOpcionesState extends State<FormOpciones> with GuardarSeccion {
+class _FormOpcionesState extends State<FormOpciones> with GuardarSeccion, ConBorrador {
   OpcionProducto get _opcion => opcionesProducto[widget.tipo]!;
-  late final List<_Fila> _filas = _inicial();
+  late List<_Fila> _filas = _inicial();
+
+  @override
+  String get claveBorrador => '${widget.tipo}-${widget.menuCodigo}-${widget.producto.id}';
+  @override
+  Map<String, dynamic> otrosBorrador() => {
+    'filas': [
+      for (final f in _filas) {'id': f.id, 'label': f.label.text, 'precio': f.precio.text},
+    ],
+  };
+  @override
+  void aplicarBorrador(Map<String, dynamic> datos) {
+    if (datos['filas'] case final List filas) {
+      for (final f in _filas) {
+        f.dispose();
+      }
+      _filas = [
+        for (final f in filas) _Fila(id: f['id'] as String?, label: f['label'] as String, precio: f['precio'] as String),
+      ];
+    }
+  }
 
   List<_Fila> _inicial() {
     final p = widget.producto;
@@ -91,7 +112,8 @@ class _FormOpcionesState extends State<FormOpciones> with GuardarSeccion {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: CampoTexto(etiqueta: 'Nombre', hint: _opcion.placeholder, controller: _filas[i].label, maxLength: 60),
+                  child: CampoTexto(etiqueta: 'Nombre', hint: _opcion.placeholder, controller: _filas[i].label,
+                    onChanged: (_) => setState(() {}), maxLength: 60),
                 ),
                 if (_opcion.conPrecio) ...[
                   const SizedBox(width: 8),
@@ -100,6 +122,7 @@ class _FormOpcionesState extends State<FormOpciones> with GuardarSeccion {
                     child: CampoTexto(
                       etiqueta: 'Precio',
                       controller: _filas[i].precio,
+                      onChanged: (_) => setState(() {}),
                       teclado: const TextInputType.numberWithOptions(decimal: true),
                     ),
                   ),

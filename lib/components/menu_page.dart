@@ -20,7 +20,11 @@ import '../modules/menu/public/components/product_card.dart';
 import '../modules/menu/public/components/product_list_item.dart';
 import '../modules/menu/public/components/product_modal.dart';
 import '../modules/menu/public/components/carousel_view.dart';
-import '../modules/menu/public/components/reviews_section.dart';
+import '../modules/menu/public/components/boton_cabecera.dart';
+import '../modules/menu/public/components/boton_encanta.dart';
+import '../modules/menu/public/components/hoja_menu.dart';
+import '../modules/menu/public/components/hoja_resenas.dart';
+import '../modules/menu/public/models/resenas_demo.dart';
 import '../modules/menu/public/components/footer.dart';
 import '../modules/menu/public/components/share_modal.dart';
 import '../services/estadisticas_service.dart';
@@ -46,7 +50,11 @@ class MenuPage extends StatefulWidget {
     this.initialProductId,
     this.onAgregar,
     this.club,
+    this.resenasAbiertas = false,
   });
+
+  /// Se llega desde un pedido entregado (`?resenas=1`) con las reseñas ya abiertas.
+  final bool resenasAbiertas;
 
   /// Se arma la orden de una mesa en vez de un pedido con carrito: recibe cada producto ya configurado. Con [staffMode]
   /// la toma el mesero; sin él, un cliente de la mesa.
@@ -74,6 +82,7 @@ class _MenuPageState extends State<MenuPage> {
   bool _searchOpen = false;
   String _searchQuery = '';
   int _meEncantas = 0;
+  late final _totalResenas = ValueNotifier(widget.menuSlug == null ? resenasDemo.length : 0);
   Timer? _viewTimer;
 
   final _searchCtrl = TextEditingController();
@@ -161,6 +170,12 @@ class _MenuPageState extends State<MenuPage> {
           (_) => carrito.initMenu(widget.menuCodigo!, widget.menuSlug, info.whatsapp, info.name));
     }
 
+    if (widget.resenasAbiertas && _conResenas) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _abrirResenas();
+      });
+    }
+
     final initialId = widget.initialProductId;
     if (initialId != null && initialId.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -177,6 +192,7 @@ class _MenuPageState extends State<MenuPage> {
   void dispose() {
     _viewTimer?.cancel();
     _searchCtrl.dispose();
+    _totalResenas.dispose();
     super.dispose();
   }
 
@@ -201,8 +217,52 @@ class _MenuPageState extends State<MenuPage> {
     final data = await InteraccionService.getResumen(widget.menuSlug!);
     if (mounted && data != null) {
       setState(() => _meEncantas = (data['meEncantas'] as num?)?.toInt() ?? 0);
+      _totalResenas.value = (data['totalResenas'] as num?)?.toInt() ?? 0;
     }
   }
+
+  /// En una mesa se está pidiendo: las reseñas y el "me encanta" no van.
+  bool get _conResenas => widget.onAgregar == null;
+
+  Future<void> _abrirResenas() => abrirHojaMenu(
+        context,
+        HojaResenas(
+          theme: widget.menuData.theme,
+          menuSlug: widget.menuSlug,
+          total: _totalResenas,
+          esPropio: widget.esPropio,
+          staffMode: widget.staffMode,
+        ),
+      );
+
+  Widget? _botonEncanta(MenuTheme theme) {
+    final slug = widget.menuSlug;
+    final codigo = widget.menuCodigo;
+    if (slug == null || codigo == null) return null;
+    if (!_conResenas || widget.staffMode || widget.esPropio || EdicionMenu.of(context) != null) return null;
+    return BotonEncanta(
+      menuSlug: slug,
+      menuCodigo: codigo,
+      theme: theme,
+      total: _meEncantas,
+      onTotal: (n) => setState(() => _meEncantas = n),
+    );
+  }
+
+  // siempre a la vista: en un menú largo no hay que bajar hasta el final
+  Widget? _botonResenas(MenuTheme theme) => !_conResenas
+      ? null
+      : ValueListenableBuilder(
+          valueListenable: _totalResenas,
+          builder: (_, n, _) => BotonCabecera(
+            icono: Icons.chat_bubble_outline,
+            etiqueta: 'Reseñas',
+            texto: 'Reseñas',
+            numero: n,
+            theme: theme,
+            onTap: _abrirResenas,
+          ),
+        );
 
   void _toggleSearch() {
     setState(() {
@@ -335,6 +395,7 @@ class _MenuPageState extends State<MenuPage> {
               searchCtrl: _searchCtrl,
               onToggle: _toggleSearch,
               conVolver: widget.onAgregar == null,
+              resenas: _botonResenas(theme),
               onSearchChange: (v) => setState(() => _searchQuery = v),
               onQr: (widget.showQrButton ?? widget.menuSlug != null)
                   ? (widget.menuSlug != null
@@ -352,6 +413,7 @@ class _MenuPageState extends State<MenuPage> {
                 info: info,
                 theme: theme,
                 horario: widget.menuData.horario,
+                encanta: _botonEncanta(theme),
               ),
             ),
 
@@ -392,16 +454,24 @@ class _MenuPageState extends State<MenuPage> {
               padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
               child: Row(
                 children: [
-                  Text(
-                    _sectionTitle,
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w900,
-                      color: theme.text,
+                  // un nombre largo se recorta; la línea ocupa lo que sobre
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (_, caja) => Row(children: [
+                        ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: math.max(0, caja.maxWidth - 10)),
+                          child: Text(
+                            _sectionTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: theme.text),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(child: Divider(color: theme.border, height: 1)),
+                      ]),
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(child: Divider(color: theme.border, height: 1)),
                   const SizedBox(width: 10),
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -464,16 +534,29 @@ class _MenuPageState extends State<MenuPage> {
           ..._buildProductSlivers(theme),
 
           // ── Reseñas ───────────────────────────────────────────────────
-          SliverToBoxAdapter(
-            child: ReviewsSection(
-              theme: theme,
-              menuSlug: widget.menuSlug,
-              menuCodigo: widget.menuCodigo,
-              meEncantas: _meEncantas,
-              esPropio: widget.esPropio,
-              staffMode: widget.staffMode,
+          if (_conResenas)
+            SliverToBoxAdapter(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 32, 16, 8),
+                  child: ValueListenableBuilder(
+                    valueListenable: _totalResenas,
+                    builder: (_, n, _) => OutlinedButton.icon(
+                      onPressed: _abrirResenas,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: theme.text,
+                        backgroundColor: theme.surfaceAlt,
+                        minimumSize: const Size(220, 46),
+                        side: BorderSide(color: theme.border),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(theme.buttonRadius)),
+                      ),
+                      icon: Icon(Icons.chat_bubble_outline, size: 16, color: theme.primary),
+                      label: Text(n > 0 ? 'Ver reseñas ($n)' : 'Reseñas'),
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ),
 
           // ── Footer ────────────────────────────────────────────────────
           SliverToBoxAdapter(
@@ -789,11 +872,15 @@ class _NavbarRow extends StatelessWidget {
     required this.onToggle,
     required this.onSearchChange,
     required this.conVolver,
+    this.resenas,
     this.onQr,
   });
 
   /// En una mesa ya está la flecha de la franja de arriba.
   final bool conVolver;
+
+  /// El botón de reseñas; se esconde al buscar.
+  final Widget? resenas;
   final MenuInfo info;
   final MenuTheme theme;
   final bool searchOpen;
@@ -843,15 +930,18 @@ class _NavbarRow extends StatelessWidget {
           ),
           const SizedBox(width: 8),
 
+          if (!searchOpen) ?resenas,
+
           // Botón QR
           if (onQr != null)
-            _NavBtn(icon: Icons.qr_code, theme: t, onTap: onQr!),
+            BotonCabecera(icono: Icons.qr_code, etiqueta: 'Compartir', theme: t, onTap: onQr),
 
           // Toggle búsqueda
-          _NavBtn(
-            icon: searchOpen ? Icons.close : Icons.search,
+          BotonCabecera(
+            icono: searchOpen ? Icons.close : Icons.search,
+            etiqueta: searchOpen ? 'Cerrar la búsqueda' : 'Buscar',
             theme: t,
-            active: searchOpen,
+            fondo: searchOpen ? t.primary : null,
             onTap: onToggle,
           ),
         ],
@@ -1011,34 +1101,6 @@ class _SearchFieldState extends State<_SearchField> {
       ),
     );
   }
-}
-
-class _NavBtn extends StatelessWidget {
-  const _NavBtn({
-    required this.icon,
-    required this.theme,
-    required this.onTap,
-    this.active = false,
-  });
-  final IconData icon;
-  final MenuTheme theme;
-  final VoidCallback onTap;
-  final bool active;
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: Container(
-      width: 36,
-      height: 36,
-      margin: const EdgeInsets.only(left: 6),
-      decoration: BoxDecoration(
-        color: active ? theme.primary : theme.navText.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(99),
-      ),
-      child: Icon(icon, size: 17, color: active ? Colors.white : theme.navText),
-    ),
-  );
 }
 
 // ── Toggle de vistas ─────────────────────────────────────────────────────────

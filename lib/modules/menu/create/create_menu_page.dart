@@ -12,6 +12,7 @@ import '../../../services/mis_menus_service.dart';
 import '../../../services/public_api_service.dart';
 import '../../../shared/app_colors.dart';
 import '../../../shared/app_header.dart';
+import '../../../shared/borrador.dart';
 import '../../../shared/logo_crop_dialog.dart';
 import 'models/create_menu_models.dart';
 
@@ -26,7 +27,7 @@ class CreateMenuPage extends StatefulWidget {
   State<CreateMenuPage> createState() => _CreateMenuPageState();
 }
 
-class _CreateMenuPageState extends State<CreateMenuPage> {
+class _CreateMenuPageState extends State<CreateMenuPage> with ConBorrador {
   final _nameController = TextEditingController();
   final _slugController = TextEditingController();
 
@@ -46,6 +47,28 @@ class _CreateMenuPageState extends State<CreateMenuPage> {
 
   bool _saving = false;
   String? _savingStatus;
+
+  @override
+  String get claveBorrador => 'menu-nuevo';
+  @override
+  Map<String, TextEditingController> get textosBorrador => {'nombre': _nameController, 'link': _slugController};
+  @override
+  Map<String, dynamic> otrosBorrador() => {
+    'categoria': _categoryCode,
+    'linkPropio': _slugManual,
+    'logo': _logo?.path,
+    'portada': _banner?.path,
+  };
+  @override
+  void aplicarBorrador(Map<String, dynamic> datos) {
+    if (datos.containsKey('categoria')) _categoryCode = datos['categoria'] as String?;
+    _slugManual = datos['linkPropio'] as bool? ?? _slugManual;
+    if (datos.containsKey('logo')) _logo = fotoDeBorrador(datos['logo']);
+    if (datos.containsKey('portada')) _banner = fotoDeBorrador(datos['portada']);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _scheduleSlugCheck(_slugController.text);
+    });
+  }
 
   @override
   void initState() {
@@ -274,6 +297,7 @@ class _CreateMenuPageState extends State<CreateMenuPage> {
     }
 
     MisMenusService.invalidate();
+    borradorGuardado();
     if (!mounted) return;
 
     if (imageFailed) {

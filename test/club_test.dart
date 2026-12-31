@@ -170,6 +170,7 @@ void main() {
     await _montar(
         tester,
         PremioSheet(
+          menu: 'm',
             pesosPorPunto: 1000,
             onGuardar: (codigo, {required nombre, required valor, required puntos}) async => guardado = (nombre, valor, puntos)));
     await tester.enterText(find.byType(TextField).at(0), 'Café');

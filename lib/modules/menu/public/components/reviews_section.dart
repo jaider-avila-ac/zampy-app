@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart' hide MenuTheme;
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../components/ui/auth_required_modal.dart';
 import '../../../../context/auth_context.dart';
-import '../../../../context/likes_context.dart';
-import '../../../../services/auth_redirect.dart';
 import '../../../../services/interaccion_service.dart';
+import '../../../../shared/borrador.dart';
 import '../../../../shared/confirmar_dialog.dart';
 import '../../../orders/hooks/pagina_cursor.dart' show mensaje;
 import '../models/public_menu_model.dart';
+import '../models/resenas_demo.dart';
 import '../models/review_model.dart';
 import 'hoja_menu.dart';
 import 'hoja_reporte.dart';
@@ -31,54 +31,31 @@ String? _validateReview(String texto) {
   return null;
 }
 
-// ── Datos demo — mismos que React ────────────────────────────────────────────
-const _demoReviews = [
-  ReviewModel(
-    id: 'd1',
-    autorNombre: 'Valentina R.',
-    texto: 'Increíble sabor, el servicio es muy rápido. ¡Volveré pronto!',
-  ),
-  ReviewModel(
-    id: 'd2',
-    autorNombre: 'Andrés M.',
-    texto:
-        'La hamburguesa clásica es espectacular. Las papas podrían estar más crujientes.',
-  ),
-  ReviewModel(
-    id: 'd3',
-    autorNombre: 'Catalina P.',
-    texto: 'El mejor lugar del sector. El combo familiar alcanzó para todos.',
-  ),
-];
-
+/// La lista de reseñas y el formulario. [onCambio] recibe 1 o -1 cuando la persona deja o borra la suya.
 class ReviewsSection extends StatefulWidget {
   const ReviewsSection({
     super.key,
     required this.theme,
     this.menuSlug,
-    this.menuCodigo,
-    this.meEncantas = 0,
     this.esPropio = false,
     this.staffMode = false,
+    this.onCambio,
   });
 
   final MenuTheme theme;
   final String? menuSlug;
-  final String? menuCodigo;
-  final int meEncantas;
   final bool esPropio;
   final bool staffMode;
+  final ValueChanged<int>? onCambio;
 
   @override
   State<ReviewsSection> createState() => _ReviewsSectionState();
 }
 
-class _ReviewsSectionState extends State<ReviewsSection> {
+class _ReviewsSectionState extends State<ReviewsSection> with ConBorrador {
   List<ReviewModel> _reviews = [];
-  int _encantaTotal = 0;
-  bool _meEncanta = false;
   bool _myReview = false;
-  bool _loadingEncanta = false;
+  ({String texto, bool esError})? _aviso;
   bool _confirmDelete = false;
   bool _deletingReview = false;
   bool _sending = false;
@@ -90,11 +67,15 @@ class _ReviewsSectionState extends State<ReviewsSection> {
   bool get _isDemo => widget.menuSlug == null;
 
   @override
+  String? get claveBorrador => _isDemo ? null : 'resena-${widget.menuSlug}';
+  @override
+  Map<String, TextEditingController> get textosBorrador => {'texto': _ctrl};
+
+  @override
   void initState() {
     super.initState();
-    _encantaTotal = widget.meEncantas;
     if (_isDemo) {
-      _reviews = List.from(_demoReviews);
+      _reviews = resenasDemo;
       _loadingData = false;
     } else {
       _loadData();
@@ -115,14 +96,12 @@ class _ReviewsSectionState extends State<ReviewsSection> {
       isLoggedIn
           ? InteraccionService.misResenas(slug)
           : InteraccionService.getResenas(slug),
-      InteraccionService.getResumen(slug),
       if (isLoggedIn) InteraccionService.estadoEncanta(slug),
     ]);
 
     final page = futures[0] as ResenasPage;
-    final resumen = futures[1] as Map<String, dynamic>?;
-    final encanta = futures.length > 2
-        ? futures[2] as Map<String, dynamic>?
+    final encanta = futures.length > 1
+        ? futures[1] as Map<String, dynamic>?
         : null;
 
     if (!mounted) return;
@@ -134,9 +113,6 @@ class _ReviewsSectionState extends State<ReviewsSection> {
       _siguiente = page.siguiente;
       // la lista llega por páginas: si ya escribió una lo dice el backend
       _myReview = encanta?['tengoResena'] as bool? ?? _reviews.any((r) => r.esPropia);
-      _encantaTotal =
-          (resumen?['meEncantas'] as num?)?.toInt() ?? widget.meEncantas;
-      _meEncanta = encanta?['meEncanta'] as bool? ?? false;
       _loadingData = false;
     });
   }
@@ -170,44 +146,17 @@ class _ReviewsSectionState extends State<ReviewsSection> {
     }
   }
 
-  Future<void> _handleEncanta() async {
-    final auth = context.read<AuthContext>();
-    if (!auth.isLoggedIn) {
-      _showAuthModal();
-      return;
-    }
-    if (_isDemo || widget.menuSlug == null) return;
-
-    final codigo = widget.menuCodigo;
-    if (codigo == null || codigo.isEmpty) return;
-
-    setState(() => _loadingEncanta = true);
-    try {
-      final data = await context.read<LikesContext>().toggleMenu(
-        widget.menuSlug!,
-        codigo,
-      );
-      if (data != null && mounted) {
-        setState(() {
-          _encantaTotal = (data['total'] as num?)?.toInt() ?? _encantaTotal;
-        });
-      }
-    } finally {
-      if (mounted) setState(() => _loadingEncanta = false);
-    }
-  }
-
   Future<void> _handleSendReview() async {
     final auth = context.read<AuthContext>();
     if (!auth.isLoggedIn) {
-      _showAuthModal();
+      _pedirSesion();
       return;
     }
     final text = _ctrl.text.trim();
     if (text.isEmpty) return;
     final error = _validateReview(text);
     if (error != null) {
-      _showSnack(error, isError: true);
+      _avisar(error, esError: true);
       return;
     }
     setState(() => _sending = true);
@@ -220,11 +169,13 @@ class _ReviewsSectionState extends State<ReviewsSection> {
           _myReview = true;
           _ctrl.clear();
         });
-        _showSnack('¡Gracias por tu opinión!');
+        borradorGuardado();
+        widget.onCambio?.call(1);
+        _avisar('¡Gracias por tu opinión!');
       }
     } catch (e) {
       if (mounted) {
-        _showSnack(e.toString().replaceFirst('Exception: ', ''), isError: true);
+        _avisar(e.toString().replaceFirst('Exception: ', ''), esError: true);
       }
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -240,8 +191,12 @@ class _ReviewsSectionState extends State<ReviewsSection> {
           _reviews = _reviews.where((r) => !r.esPropia).toList();
           _myReview = false;
           _confirmDelete = false;
+          _aviso = null;
         });
+        widget.onCambio?.call(-1);
       }
+    } catch (e) {
+      _avisar(mensaje(e, 'No se pudo borrar. Intenta de nuevo.'), esError: true);
     } finally {
       if (mounted) setState(() => _deletingReview = false);
     }
@@ -250,19 +205,19 @@ class _ReviewsSectionState extends State<ReviewsSection> {
   /// [resena] null: se reporta el menú.
   Future<void> _reportar([ReviewModel? resena]) async {
     if (!context.read<AuthContext>().isLoggedIn) {
-      _showAuthModal();
+      _pedirSesion();
       return;
     }
     final enviado = await abrirHojaMenu<bool>(
       context,
       HojaReporte(theme: widget.theme, menuSlug: widget.menuSlug!, resena: resena?.id),
     );
-    if (enviado == true) _showSnack('Reporte enviado. Verás el resultado en Ajustes, Mis reportes.');
+    if (enviado == true) _avisar('Reporte enviado. Verás el resultado en Ajustes, Mis reportes.');
   }
 
   Future<void> _bloquear(ReviewModel resena) async {
     if (!context.read<AuthContext>().isLoggedIn) {
-      _showAuthModal();
+      _pedirSesion();
       return;
     }
     final aviso = Confirmacion(
@@ -283,221 +238,56 @@ class _ReviewsSectionState extends State<ReviewsSection> {
       await cambio();
       if (mounted) await _loadData();
     } catch (e) {
-      _showSnack(mensaje(e, 'No se pudo. Intenta de nuevo.'), isError: true);
+      _avisar(mensaje(e, 'No se pudo. Intenta de nuevo.'), esError: true);
     }
   }
 
-  void _showAuthModal() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: widget.theme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 40),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 36,
-              height: 4,
-              margin: const EdgeInsets.only(bottom: 20),
-              decoration: BoxDecoration(
-                color: widget.theme.border,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            Icon(Icons.lock_outline, size: 36, color: widget.theme.primary),
-            const SizedBox(height: 12),
-            Text(
-              'Inicia sesión',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w900,
-                color: widget.theme.text,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Necesitas una cuenta para realizar esta acción.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: widget.theme.textMuted),
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: widget.theme.primary,
-                ),
-                onPressed: () {
-                  Navigator.of(ctx).pop();
-                  if (widget.menuSlug != null) {
-                    AuthRedirect.remember('/menu/${widget.menuSlug}');
-                  }
-                  context.push('/login');
-                },
-                child: const Text('Iniciar sesión'),
-              ),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.of(ctx).pop();
-                if (widget.menuSlug != null) {
-                  AuthRedirect.remember('/menu/${widget.menuSlug}');
-                }
-                context.push('/register');
-              },
-              child: const Text('Crear cuenta'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Future<void> _pedirSesion() => showAuthRequiredDialog(
+        context,
+        returnTo: '/menu/${widget.menuSlug}?resenas=1',
+        message: 'Necesitas una cuenta para esto.',
+      );
 
-  void _showSnack(String msg, {bool isError = false}) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(msg),
-        backgroundColor: isError
-            ? const Color(0xFFef4444)
-            : const Color(0xFF4F46E5), // índigo (como los toasts de éxito en React), no verde
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+  // dentro de la hoja: un SnackBar quedaría tapado por ella
+  void _avisar(String texto, {bool esError = false}) {
+    if (mounted) setState(() => _aviso = (texto: texto, esError: esError));
   }
 
   @override
   Widget build(BuildContext context) {
     final t = widget.theme;
     final auth = context.watch<AuthContext>();
-    final likes = context.watch<LikesContext>();
     final isLoggedIn = auth.isLoggedIn;
     final isOwner = widget.esPropio;
-    final reviews = _isDemo ? _demoReviews : _reviews;
-    final meEncantaActivo = _isDemo
-        ? _meEncanta
-        : (widget.menuCodigo != null && likes.menuLiked(widget.menuCodigo!));
+    final reviews = _reviews;
     final puedeInteractuar = !widget.staffMode && !_isDemo;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 32, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // ── Header: ícono + "RESEÑAS" + badge + "Me encanta" ──────────
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Row(
-              children: [
-                Icon(Icons.chat_bubble_outline, size: 16, color: t.primary),
-                const SizedBox(width: 6),
-                Text(
-                  'RESEÑAS',
+          if (_aviso case final aviso?)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  aviso.texto,
                   style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.5,
-                    color: t.text,
+                    fontWeight: FontWeight.w600,
+                    color: aviso.esError ? const Color(0xFFef4444) : t.text,
                   ),
                 ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: t.surfaceAlt,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: Text(
-                    '${reviews.length}',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: t.textMuted,
-                    ),
-                  ),
-                ),
-                const Spacer(),
-                if (puedeInteractuar)
-                  GestureDetector(
-                    onTap: _loadingEncanta ? null : _handleEncanta,
-                    child: AnimatedOpacity(
-                      opacity: _loadingEncanta ? 0.5 : 1,
-                      duration: const Duration(milliseconds: 150),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: meEncantaActivo
-                              ? const Color(0xFFec4899)
-                              : t.surfaceAlt,
-                          borderRadius: BorderRadius.circular(t.buttonRadius),
-                          border: Border.all(
-                            color: meEncantaActivo
-                                ? const Color(0xFFec4899)
-                                : t.border,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              meEncantaActivo
-                                  ? Icons.favorite
-                                  : Icons.favorite_border,
-                              size: 13,
-                              color: meEncantaActivo
-                                  ? Colors.white
-                                  : t.textMuted,
-                            ),
-                            if (_encantaTotal > 0) ...[
-                              const SizedBox(width: 4),
-                              Text(
-                                '$_encantaTotal',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: meEncantaActivo
-                                      ? Colors.white
-                                      : t.textMuted,
-                                ),
-                              ),
-                            ],
-                            const SizedBox(width: 4),
-                            Text(
-                              'Me encanta',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: meEncantaActivo
-                                    ? Colors.white
-                                    : t.textMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
+              ),
             ),
-          ),
-          Divider(color: t.border, height: 1),
-          const SizedBox(height: 12),
 
           // ── Formulario o prompt de login ───────────────────────────────
           if (puedeInteractuar && !isOwner) ...[
             if (!isLoggedIn)
               GestureDetector(
-                onTap: _showAuthModal,
+                onTap: _pedirSesion,
                 child: Container(
                   padding: const EdgeInsets.all(14),
                   margin: const EdgeInsets.only(bottom: 12),

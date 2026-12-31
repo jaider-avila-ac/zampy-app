@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../services/live_editor_service.dart';
+import '../../../../../shared/borrador.dart';
 import '../../models/public_menu_model.dart';
 import '../comun/guardar.dart';
 
@@ -18,13 +19,25 @@ class FormPromocion extends StatefulWidget {
   State<FormPromocion> createState() => _FormPromocionState();
 }
 
-class _FormPromocionState extends State<FormPromocion> with GuardarSeccion {
+class _FormPromocionState extends State<FormPromocion> with GuardarSeccion, ConBorrador {
   MenuProduct get _p => widget.producto;
   late bool _activa = _p.promoActive;
   late final _precio = TextEditingController(
     text: _p.promoPrice == null ? '' : (_p.promoPrice! == _p.promoPrice!.roundToDouble() ? _p.promoPrice!.toInt().toString() : '${_p.promoPrice}'),
   );
   late DateTime? _vence = _p.promoEndsAt == null ? null : DateTime.tryParse(_p.promoEndsAt!);
+
+  @override
+  String get claveBorrador => 'promocion-${widget.menuCodigo}-${_p.id}';
+  @override
+  Map<String, TextEditingController> get textosBorrador => {'precio': _precio};
+  @override
+  Map<String, dynamic> otrosBorrador() => {'activa': _activa, 'vence': _vence?.toIso8601String()};
+  @override
+  void aplicarBorrador(Map<String, dynamic> datos) {
+    _activa = datos['activa'] as bool? ?? _activa;
+    if (datos.containsKey('vence')) _vence = DateTime.tryParse(datos['vence'] as String? ?? '');
+  }
 
   @override
   void dispose() {

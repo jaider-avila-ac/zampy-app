@@ -27,7 +27,7 @@ class PremiosClub extends StatefulWidget {
 class _PremiosClubState extends State<PremiosClub> with Accion {
   void _abrir([Premio? premio]) => mostrarHoja(
       context,
-      PremioSheet(premio: premio, pesosPorPunto: widget.ctrl.club!.pesosPorPunto, onGuardar: widget.ctrl.guardarPremio));
+      PremioSheet(menu: widget.ctrl.menu, premio: premio, pesosPorPunto: widget.ctrl.club!.pesosPorPunto, onGuardar: widget.ctrl.guardarPremio));
 
   Future<void> _eliminar(Premio p) async {
     final aviso = Confirmacion('¿Eliminar ${p.nombre}?', 'Tus clientes conservan sus puntos, pero ya no podrán pedir este premio.',

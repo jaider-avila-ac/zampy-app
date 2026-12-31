@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../services/live_editor_service.dart';
+import '../../../../../shared/borrador.dart';
 import '../../../../subscription/utils/cupo_plan.dart';
 import '../../models/public_menu_model.dart';
 import '../comun/guardar.dart';
@@ -32,7 +33,7 @@ class FormProductoBasico extends StatefulWidget {
   State<FormProductoBasico> createState() => _FormProductoBasicoState();
 }
 
-class _FormProductoBasicoState extends State<FormProductoBasico> with GuardarSeccion {
+class _FormProductoBasicoState extends State<FormProductoBasico> with GuardarSeccion, ConBorrador {
   MenuProduct get _p => widget.producto;
   late String? _categoria = _p.categoryId;
   late final _nombre = TextEditingController(text: _p.name);
@@ -41,6 +42,19 @@ class _FormProductoBasicoState extends State<FormProductoBasico> with GuardarSec
   late bool _destacado = _p.isFeatured;
   late final Offset _posicionInicial = Offset(_p.imageX, _p.imageY);
   late FotoElegida _foto = FotoElegida(url: _p.imageUrl, posicion: _posicionInicial);
+
+  @override
+  String get claveBorrador => 'producto-${widget.menuCodigo}-${_p.id}';
+  @override
+  Map<String, TextEditingController> get textosBorrador => {'nombre': _nombre, 'precio': _precio, 'descripcion': _descripcion};
+  @override
+  Map<String, dynamic> otrosBorrador() => {'categoria': _categoria, 'destacado': _destacado, 'foto': _foto.aJson()};
+  @override
+  void aplicarBorrador(Map<String, dynamic> datos) {
+    _categoria = categoriaDeBorrador(widget.categorias, datos['categoria'], _categoria);
+    _destacado = datos['destacado'] as bool? ?? _destacado;
+    _foto = FotoElegida.deJson(datos['foto'], _foto);
+  }
 
   @override
   void dispose() {

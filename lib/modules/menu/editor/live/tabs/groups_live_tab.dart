@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../services/live_editor_service.dart';
 import '../../../../../shared/app_colors.dart';
 import '../editor_models.dart';
-
-const _maxOpcionesGrupo = 30; // tope por grupo (coincide con el backend)
+import 'grupo_sheet.dart';
 
 class GroupsLiveTab extends StatefulWidget {
   const GroupsLiveTab({super.key, required this.menu, required this.onChanged});
@@ -40,217 +39,17 @@ class _GroupsLiveTabState extends State<GroupsLiveTab> {
   }
 
   Future<void> _openForm([LiveGroup? group]) async {
-    final name = TextEditingController(text: group?.name ?? '');
-    var active = group?.isActive ?? true;
-    var informativo = group?.informativo ?? false;
-    var modo = group?.seleccionModo ?? 'ninguno';
-    final maxCtrl = TextEditingController(text: (group?.seleccionMax ?? 2).toString());
-    final items = [
-      for (final i in (group?.items ?? []))
-        _ItemRow(
-          name: i['name'] as String? ?? '',
-          price: ((i['price'] as num?)?.toDouble() ?? 0).toStringAsFixed(0),
-        ),
-    ];
-    final saved = await showModalBottomSheet<bool>(
+    final guardado = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModal) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            16,
-            16,
-            MediaQuery.of(ctx).viewInsets.bottom + 16,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  group == null ? 'Nuevo grupo' : 'Editar grupo',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: name,
-                  decoration: const InputDecoration(labelText: 'Nombre *'),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Activo', style: TextStyle(fontSize: 13)),
-                  value: active,
-                  onChanged: (v) => setModal(() => active = v),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Solo informativo', style: TextStyle(fontSize: 13)),
-                  subtitle: const Text(
-                    'Sus elementos solo se muestran. El cliente no los selecciona ni cambian el precio.',
-                    style: TextStyle(fontSize: 11, color: AppColors.kTextMuted),
-                  ),
-                  value: informativo,
-                  onChanged: (v) => setModal(() => informativo = v),
-                ),
-                if (!informativo) ...[
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Límite de selección',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                  ),
-                  const Text(
-                    'Cuántas opciones puede elegir el cliente.',
-                    style: TextStyle(fontSize: 11, color: AppColors.kTextMuted),
-                  ),
-                  for (final o in const [
-                    ['ninguno', 'Sin límite', 'Elige las que quiera.'],
-                    ['fijo', 'Número fijo', 'Elige hasta N opciones.'],
-                    ['segun_cantidad', 'Lo pongo en cada producto', 'Al marcar este grupo en un producto, ahí mismo escribes cuántas puede elegir y el precio (ej. "2 bolas", "4 ingredientes").'],
-                  ])
-                    _OpcionLimite(
-                      activo: modo == o[0],
-                      titulo: o[1],
-                      detalle: o[2],
-                      onTap: () => setModal(() => modo = o[0]),
-                    ),
-                ],
-                if (!informativo && modo == 'fijo')
-                  Padding(
-                    padding: const EdgeInsets.only(left: 24, top: 4, bottom: 4),
-                    child: Row(
-                      children: [
-                        const Text('Elige hasta ', style: TextStyle(fontSize: 13)),
-                        SizedBox(
-                          width: 56,
-                          child: TextField(
-                            controller: maxCtrl,
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(isDense: true),
-                          ),
-                        ),
-                        const Text(' opciones', style: TextStyle(fontSize: 13)),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: 10),
-                const Text(
-                  'Opciones',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                ),
-                for (var i = 0; i < items.length; i++)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: TextFormField(
-                            initialValue: items[i].name,
-                            decoration: const InputDecoration(
-                              hintText: 'Opción',
-                              isDense: true,
-                            ),
-                            onChanged: (v) => items[i].name = v,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        SizedBox(
-                          width: 70,
-                          child: TextFormField(
-                            initialValue: items[i].price,
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              hintText: 'Precio',
-                              isDense: true,
-                            ),
-                            onChanged: (v) => items[i].price = v,
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () => setModal(() => items.removeAt(i)),
-                          icon: const Icon(Icons.close, size: 16),
-                        ),
-                      ],
-                    ),
-                  ),
-                TextButton.icon(
-                  onPressed: items.length >= _maxOpcionesGrupo
-                      ? null
-                      : () => setModal(
-                            () => items.add(_ItemRow(name: '', price: '0')),
-                          ),
-                  icon: const Icon(Icons.add, size: 14),
-                  label: const Text('Agregar opción'),
-                ),
-                // El aviso solo aparece al acercarse al tope
-                if (_maxOpcionesGrupo - items.length <= 2)
-                  Text(
-                    items.length >= _maxOpcionesGrupo
-                        ? 'Llegaste al máximo ($_maxOpcionesGrupo opciones).'
-                        : 'Puedes agregar ${_maxOpcionesGrupo - items.length} más.',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: AppColors.kTextMuted,
-                    ),
-                  ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    const Spacer(),
-                    TextButton(
-                      onPressed: () => Navigator.pop(ctx, false),
-                      child: const Text('Cancelar'),
-                    ),
-                    FilledButton(
-                      onPressed: () {
-                        if (name.text.trim().isEmpty) return;
-                        Navigator.pop(ctx, true);
-                      },
-                      child: const Text('Guardar'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
+      builder: (_) => GrupoSheet(
+        menuCodigo: widget.menu.codigo,
+        grupo: group,
+        orden: group?.order ?? widget.menu.groups.length,
       ),
     );
-    if (saved != true) return;
-    final body = {
-      'name': name.text.trim(),
-      'isActive': active,
-      'order': group?.order ?? widget.menu.groups.length,
-      'informativo': informativo,
-      'seleccionModo': informativo ? 'ninguno' : modo,
-      'seleccionMax': (!informativo && modo == 'fijo')
-          ? (int.tryParse(maxCtrl.text) ?? 1).clamp(1, 30)
-          : null,
-      'items': [
-        for (final i in items)
-          if (i.name.trim().isNotEmpty)
-            {
-              'name': i.name.trim(),
-              'isActive': true,
-              'price': double.tryParse(i.price) ?? 0,
-            },
-      ],
-    };
-    await _run(() async {
-      if (group == null) {
-        await LiveEditorService.createGroup(widget.menu.codigo, body);
-      } else {
-        await LiveEditorService.updateGroup(
-          widget.menu.codigo,
-          group.codigo,
-          body,
-        );
-      }
-    });
+    if (guardado == true) await _run(() async {});
   }
 
   Future<void> _delete(LiveGroup group) async {
@@ -346,60 +145,6 @@ class _GroupsLiveTabState extends State<GroupsLiveTab> {
                 ),
         ),
       ],
-    );
-  }
-}
-
-class _ItemRow {
-  _ItemRow({required this.name, required this.price});
-  String name;
-  String price;
-}
-
-class _OpcionLimite extends StatelessWidget {
-  const _OpcionLimite({
-    required this.activo,
-    required this.titulo,
-    required this.detalle,
-    required this.onTap,
-  });
-  final bool activo;
-  final String titulo;
-  final String detalle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.primary;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        margin: const EdgeInsets.only(top: 6),
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          border: Border.all(color: activo ? color : const Color(0xFFE2E8F0), width: activo ? 1.5 : 1),
-          borderRadius: BorderRadius.circular(10),
-          color: activo ? color.withValues(alpha: 0.06) : null,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(activo ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                size: 18, color: activo ? color : const Color(0xFF94A3B8)),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(titulo, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: activo ? color : null)),
-                  Text(detalle, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

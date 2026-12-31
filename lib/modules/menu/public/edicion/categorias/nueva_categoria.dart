@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../shared/app_colors.dart';
+import '../../../../../shared/borrador.dart';
 import '../../../../subscription/utils/cupo_plan.dart';
 import '../../../editor/live/editor_models.dart';
 import '../comun/guardar.dart';
@@ -10,7 +11,9 @@ import '../producto/cupo_menu.dart';
 
 /// Crear una categoría: nombre y si sus productos llevan foto.
 class NuevaCategoria extends StatefulWidget {
-  const NuevaCategoria({super.key, required this.categorias, required this.cupo, required this.onCrear, required this.creando, required this.bloqueado});
+  const NuevaCategoria({super.key, required this.menuCodigo, required this.categorias, required this.cupo, required this.onCrear, required this.creando, required this.bloqueado});
+
+  final String menuCodigo;
 
   /// Las que ya hay, para saber si cabe otra.
   final List<LiveCategory> categorias;
@@ -25,9 +28,18 @@ class NuevaCategoria extends StatefulWidget {
   State<NuevaCategoria> createState() => _NuevaCategoriaState();
 }
 
-class _NuevaCategoriaState extends State<NuevaCategoria> {
+class _NuevaCategoriaState extends State<NuevaCategoria> with ConBorrador {
   final _nombre = TextEditingController();
   String _tipo = 'con_imagenes';
+
+  @override
+  String get claveBorrador => 'categoria-${widget.menuCodigo}-nueva';
+  @override
+  Map<String, TextEditingController> get textosBorrador => {'nombre': _nombre};
+  @override
+  Map<String, dynamic> otrosBorrador() => {'tipo': _tipo};
+  @override
+  void aplicarBorrador(Map<String, dynamic> datos) => _tipo = datos['tipo'] as String? ?? _tipo;
 
   @override
   void dispose() {
@@ -36,7 +48,9 @@ class _NuevaCategoriaState extends State<NuevaCategoria> {
   }
 
   Future<void> _crear() async {
-    if (await widget.onCrear(_nombre.text, _tipo)) _nombre.clear();
+    if (!await widget.onCrear(_nombre.text, _tipo)) return;
+    _nombre.clear();
+    borradorGuardado();
   }
 
   AvisoDeCupo? get _aviso => avisoCupoCategorias(

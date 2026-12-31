@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../shared/app_colors.dart';
+import '../../../shared/borrador.dart';
 import '../../../shared/location_cascade_input.dart';
 import '../../../shared/telefono_input.dart';
 import '../components/auth_layout.dart';
@@ -25,7 +26,11 @@ class _RegisterPageState extends State<RegisterPage> {
   @override
   void initState() {
     super.initState();
-    _form = UseRegisterForm();
+    _form = UseRegisterForm(
+      alRecuperar: (descartar) {
+        if (mounted) avisarBorrador(context, descartar);
+      },
+    );
   }
 
   @override

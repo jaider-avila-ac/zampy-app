@@ -111,6 +111,7 @@ GoRouter _buildRouter(AuthContext auth) {
             staffMode: query['staff'] == '1',
             initialProductId: query['producto'],
             editar: query['editar'],
+            resenas: query['resenas'] == '1',
             mesero: DestinoOrden.deQuery(query),
           );
         },
@@ -327,6 +328,7 @@ GoRouter _buildRouter(AuthContext auth) {
             staffMode: query['staff'] == '1',
             initialProductId: query['producto'],
             editar: query['editar'],
+            resenas: query['resenas'] == '1',
             mesero: DestinoOrden.deQuery(query),
           );
         },

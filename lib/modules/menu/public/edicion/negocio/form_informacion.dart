@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../../components/ui/imagen_red.dart';
+import '../../../../../shared/borrador.dart';
 import '../../../../../shared/location_cascade_input.dart';
 import '../../../../../shared/telefono_input.dart';
 import '../../models/public_menu_model.dart';
@@ -31,12 +32,21 @@ class FormInformacion extends StatefulWidget {
   State<FormInformacion> createState() => _FormInformacionState();
 }
 
-class _FormInformacionState extends State<FormInformacion> with GuardarSeccion {
+class _FormInformacionState extends State<FormInformacion> with GuardarSeccion, ConBorrador {
   late final InformacionNegocio _f = InformacionNegocio(
     menuCodigo: widget.menuCodigo,
     info: widget.info,
     categoriaCodigo: widget.categoriaCodigo,
   )..addListener(_refrescar);
+
+  @override
+  String get claveBorrador => 'informacion-${widget.menuCodigo}';
+  @override
+  Map<String, TextEditingController> get textosBorrador => _f.campos;
+  @override
+  Map<String, dynamic> otrosBorrador() => _f.otrosBorrador();
+  @override
+  void aplicarBorrador(Map<String, dynamic> datos) => _f.aplicarBorrador(datos);
 
   void _refrescar() {
     if (mounted) setState(() {});

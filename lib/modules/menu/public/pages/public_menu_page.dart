@@ -19,10 +19,14 @@ class PublicMenuPage extends StatelessWidget {
     this.initialProductId,
     this.editar,
     this.mesero,
+    this.resenas = false,
   });
 
   final String slug;
   final bool staffMode;
+
+  /// `?resenas=1`: abre las reseñas al llegar (desde un pedido entregado).
+  final bool resenas;
 
   /// `?mesa=…`: el mesero arma la orden de esa mesa (ve el menú como el cliente, sin edición ni carrito).
   final DestinoOrden? mesero;
@@ -43,6 +47,7 @@ class PublicMenuPage extends StatelessWidget {
         mesero: mesero,
         initialProductId: initialProductId,
         editar: editar,
+        resenas: resenas,
       ),
     );
   }
@@ -55,10 +60,12 @@ class _PublicMenuView extends StatelessWidget {
     this.initialProductId,
     this.editar,
     this.mesero,
+    this.resenas = false,
   });
 
   final String slug;
   final bool staffMode;
+  final bool resenas;
   final String? initialProductId;
   final String? editar;
   final DestinoOrden? mesero;
@@ -149,6 +156,7 @@ class _PublicMenuView extends StatelessWidget {
               esPropio: menu.esPropio || ctrl.esEditor,
               initialProductId: initialProductId,
               club: club,
+              resenasAbiertas: resenas,
             ),
           ),
         );

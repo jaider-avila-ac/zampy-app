@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../../../services/image_upload_service.dart';
 import '../../../../../shared/app_colors.dart';
+import '../../../../../shared/borrador.dart';
 import 'ajustar_foto.dart';
 
 // Equivalente a src/modules/menu/public/edicion/producto/FotoProducto.jsx en React.
@@ -15,6 +16,20 @@ class FotoElegida {
   final String? url;
   final File? archivo;
   final Offset posicion;
+
+  /// Para conservarla en el borrador del formulario. Una foto nueva que el teléfono ya borró vuelve a [actual].
+  Map<String, dynamic> aJson() => {'url': url, 'archivo': archivo?.path, 'x': posicion.dx, 'y': posicion.dy};
+
+  static FotoElegida deJson(Object? json, FotoElegida actual) {
+    if (json is! Map) return actual;
+    final archivo = fotoDeBorrador(json['archivo']);
+    if (json['archivo'] != null && archivo == null) return actual;
+    return FotoElegida(
+      url: json['url'] as String?,
+      archivo: archivo,
+      posicion: Offset((json['x'] as num).toDouble(), (json['y'] as num).toDouble()),
+    );
+  }
 
   bool get vacia => archivo == null && (url == null || url!.isEmpty);
 
