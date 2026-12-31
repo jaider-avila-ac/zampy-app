@@ -50,18 +50,10 @@ class UsePlanes extends ChangeNotifier {
       ).wait;
       _precio = precio;
       _sub = sub;
-      planes = [
-        for (final MapEntry(:key, :value) in ((precio['planes'] as Map?) ?? const {}).entries)
-          // vencida: solo se renueva el plan contratado, al precio con el que se contrató
-          if (key != 'trial' && (!vencida || key == sub?['tipoPlan']))
-            PlanVista(
-              '$key',
-              Map<String, dynamic>.from(value as Map),
-              compat: compat.where((c) => c['plan'] == key).firstOrNull,
-              vencida: vencida,
-              usdContratado: sub?['precioActualUsd'] as num?,
-            ),
-      ];
+      // vencida: solo se renueva el plan contratado, al precio con el que se contrató
+      planes = PlanVista.dePago(precio, compat: compat, vencida: vencida, usdContratado: sub?['precioActualUsd'] as num?)
+          .where((p) => !vencida || p.codigo == sub?['tipoPlan'])
+          .toList();
       suficiente = planes.length > 1 ? PlanVista.suficiente(planes) : null;
       elegido = suficiente ?? planes.where((p) => p.cabe).firstOrNull;
     } catch (_) {
