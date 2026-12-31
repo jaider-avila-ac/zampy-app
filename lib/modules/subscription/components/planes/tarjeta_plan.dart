@@ -4,7 +4,7 @@ import '../../../../shared/app_colors.dart';
 import '../../utils/plan_vista.dart';
 import 'cuadros_productos.dart';
 
-/// Un plan que se elige tocándolo. Elegido, muestra todo lo que incluye.
+/// La tarjeta de un plan, la misma al elegirlo y al pagarlo o renovarlo. Elegida, muestra todo lo que incluye.
 class TarjetaPlan extends StatelessWidget {
   const TarjetaPlan({
     super.key,
@@ -14,7 +14,7 @@ class TarjetaPlan extends StatelessWidget {
     required this.elegido,
     required this.abierta,
     this.sello,
-    required this.onElegir,
+    this.onElegir,
   });
 
   final PlanVista plan;
@@ -25,7 +25,9 @@ class TarjetaPlan extends StatelessWidget {
   /// Muestra lo que incluye aunque no esté elegido (en columnas, donde hay espacio para todos).
   final bool abierta;
   final String? sello;
-  final VoidCallback onElegir;
+
+  /// Sin él la tarjeta solo se lee: no se toca ni lleva la marca de selección.
+  final VoidCallback? onElegir;
 
   static const _margen = 20.0, _borde = 2.5;
   static const _duracion = Duration(milliseconds: 180);
@@ -34,9 +36,9 @@ class TarjetaPlan extends StatelessWidget {
   Widget build(BuildContext context) {
     final duracion = MediaQuery.disableAnimationsOf(context) ? Duration.zero : _duracion;
     return Semantics(
-      button: true,
-      selected: elegido,
-      enabled: plan.cabe,
+      button: onElegir != null,
+      selected: onElegir == null ? null : elegido,
+      enabled: onElegir == null ? null : plan.cabe,
       child: AnimatedContainer(
         duration: duracion,
         decoration: BoxDecoration(
@@ -100,12 +102,14 @@ class TarjetaPlan extends StatelessWidget {
             ),
           ]),
         ),
-        const SizedBox(width: 12),
-        Icon(
-          elegido ? Icons.check_circle : Icons.radio_button_unchecked,
-          size: 28,
-          color: elegido ? AppColors.kBlue : const Color(0xFFCBD5E1),
-        ),
+        if (onElegir != null) ...[
+          const SizedBox(width: 12),
+          Icon(
+            elegido ? Icons.check_circle : Icons.radio_button_unchecked,
+            size: 28,
+            color: elegido ? AppColors.kBlue : const Color(0xFFCBD5E1),
+          ),
+        ],
       ]);
 
   Widget _precio(String precio) => Text.rich(

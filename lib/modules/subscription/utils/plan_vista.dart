@@ -68,6 +68,24 @@ class PlanVista {
           'Tienes ${e['actual']} ${e['etiqueta']} y permite ${e['limite']}',
       ];
 
+  /// Los planes que se pagan, en el orden de GET /suscripciones/precio.
+  static List<PlanVista> dePago(
+    Map<String, dynamic> precio, {
+    List<Map<String, dynamic>> compat = const [],
+    bool vencida = false,
+    num? usdContratado,
+  }) => [
+        for (final MapEntry(:key, :value) in ((precio['planes'] as Map?) ?? const {}).entries)
+          if (key != 'trial')
+            PlanVista(
+              '$key',
+              Map<String, dynamic>.from(value as Map),
+              compat: compat.where((c) => c['plan'] == key).firstOrNull,
+              vencida: vencida,
+              usdContratado: usdContratado,
+            ),
+      ];
+
   /// El más pequeño en el que cabe el menú; null si no se sabe.
   static PlanVista? suficiente(List<PlanVista> planes) => planes.where((p) => p._sabeSiCabe).firstOrNull;
 }

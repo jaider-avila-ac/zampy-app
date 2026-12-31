@@ -5,7 +5,8 @@ import '../../../services/google_play_service.dart';
 import '../../../services/suscripcion_service.dart';
 import '../../../shared/app_colors.dart';
 import '../../../shared/responsive.dart';
-import '../utils/sus_format.dart';
+import '../components/resumen_del_pago.dart';
+import '../utils/plan_vista.dart';
 
 // Equivalente a src/modules/subscription/pages/CheckoutPage.jsx en React. En la app se paga con
 // Google Play, un mes para este menú, al mismo precio que en la web.
@@ -41,7 +42,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
   Map<String, dynamic>? _cobro;
   ProductDetails? _producto;
   String? _precio;
-  String? _planNombre;
+  PlanVista? _plan;
+  String _resumen = '';
   bool _cargando = true;
 
   @override
@@ -57,18 +59,20 @@ class _CheckoutPageState extends State<CheckoutPage> {
         tipo: widget.tipo,
         plan: widget.plan,
       );
-      // el nombre del plan es solo informativo: si no carga, se muestra el código
+      // los datos del plan son solo informativos: si no cargan, se muestra el valor
       final precio = await SuscripcionService.getPrecio().catchError(
         (_) => <String, dynamic>{},
       );
-      final plan = (precio['planes'] as Map?)?[cobro['plan']] as Map?;
+      final planes = PlanVista.dePago(precio, vencida: true, usdContratado: cobro['precioUsd'] as num?);
+      final i = planes.indexWhere((p) => p.codigo == cobro['plan']);
       final (producto, enTienda) = await _buscarProducto(cobro);
       if (!mounted) return;
       setState(() {
         _cobro = cobro;
         _producto = producto;
         _precio = enTienda;
-        _planNombre = (plan?['nombre'] ?? cobro['plan']) as String?;
+        _plan = i < 0 ? null : planes[i];
+        _resumen = i < 0 ? '' : planes[i].resumen(i == 0 ? null : planes[i - 1]);
         _cargando = false;
       });
     } catch (e) {
@@ -150,9 +154,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
           child: CircularProgressIndicator(),
         ),
         _Step.select => _SelectStep(
-          planNombre: _planNombre,
-          precio: _cobro == null ? null : _precio,
-          precioUsd: _cobro?['precioUsd'] as num?,
+          resumen: _cobro == null || _precio == null
+              ? null
+              : ResumenDelPago(plan: _plan, resumen: _resumen, precio: _precio!, tipo: _cobro!['tipo'] as String?),
           error: _error,
           onPagar: _pagar,
           onVerPlanes: () => context.go('/menus/${widget.menuId}/planes'),
@@ -201,17 +205,13 @@ class _CheckoutPageState extends State<CheckoutPage> {
 // ── Step: seleccionar método de pago ─────────────────────────────────────────
 class _SelectStep extends StatelessWidget {
   const _SelectStep({
-    required this.planNombre,
-    required this.precio,
-    required this.precioUsd,
+    required this.resumen,
     required this.error,
     required this.onPagar,
     required this.onVerPlanes,
   });
 
-  final String? planNombre;
-  final String? precio;
-  final num? precioUsd;
+  final Widget? resumen;
   final String error;
   final VoidCallback onPagar;
   final VoidCallback onVerPlanes;
@@ -241,45 +241,10 @@ class _SelectStep extends StatelessWidget {
         const SizedBox(height: 20),
 
         // Lo que se va a pagar
-        if (precio != null) ...[
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: AppColors.kBlue,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Column(
-              children: [
-                if (planNombre != null)
-                  Text(
-                    planNombre!,
-                    style: const TextStyle(fontSize: 13, color: Colors.white),
-                  ),
-                const SizedBox(height: 4),
-                Text(
-                  precio!,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white,
-                  ),
-                ),
-                if (precioUsd != null)
-                  Text(
-                    'Precio del plan: ${fmtUSD(precioUsd)}. Si renuevas a tiempo conservas tu precio '
-                    'en dólares; el valor en tu moneda depende del dólar de ese día.',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 12, color: Colors.white),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-        ],
+        if (resumen != null) ...[resumen!, const SizedBox(height: 20)],
 
         // sin el monto no se puede pagar: primero se ve lo que se cobra
-        if (precio == null)
+        if (resumen == null)
           FilledButton(
             onPressed: onVerPlanes,
             style: FilledButton.styleFrom(backgroundColor: AppColors.kBlue),

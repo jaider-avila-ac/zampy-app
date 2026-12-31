@@ -9,8 +9,11 @@ import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:zammpy_app/context/auth_context.dart';
 import 'package:zammpy_app/modules/menu/editor/club/club_page.dart';
+import 'package:zammpy_app/modules/subscription/components/planes/tarjeta_plan.dart';
+import 'package:zammpy_app/modules/subscription/components/resumen_del_pago.dart';
 import 'package:zammpy_app/modules/subscription/pages/planes_page.dart';
 import 'package:zammpy_app/modules/subscription/utils/estado_suscripcion.dart';
+import 'package:zammpy_app/modules/subscription/utils/plan_vista.dart';
 
 Map<String, dynamic> _plan(String nombre, double usd, int centavos, int productos, int categorias, int mesas) => {
       'nombre': nombre, 'precioUsd': usd, 'centavos': centavos, 'limite': productos, 'limiteCategorias': categorias,
@@ -58,6 +61,25 @@ Future<void> _abrir(WidgetTester tester, {required Size tamano, Object? sub, dou
 
 void main() {
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+
+  for (final ancho in [320.0, 900.0]) {
+    testWidgets('pagar o renovar ($ancho): la misma tarjeta del plan, solo para leer, y el valor que se cobra', (tester) async {
+      tester.view.physicalSize = Size(ancho, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final planes = PlanVista.dePago(_precio, vencida: true, usdContratado: 9.99);
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(
+        child: ResumenDelPago(plan: planes[1], resumen: planes[1].resumen(planes[0]), precio: 'COP 34.000', tipo: 'renovacion'),
+      ))));
+      expect(find.byType(TarjetaPlan), findsOneWidget);
+      expect(find.textContaining('9.99', findRichText: true), findsOneWidget); // el precio contratado, no el de hoy
+      for (final texto in ['Avanzado', 'Renovación', '120 productos', '5 meseros', 'COP 34.000']) {
+        expect(find.text(texto), findsOneWidget);
+      }
+      expect(find.byIcon(Icons.check_circle), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('propone el plan en el que cabe el menú y deja cambiarlo antes de pagar', (tester) async {
     await _abrir(tester, tamano: const Size(390, 2600), prueba: () async {
