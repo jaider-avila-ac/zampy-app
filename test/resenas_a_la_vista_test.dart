@@ -121,7 +121,7 @@ void main() {
         tester,
         ancho: ancho,
         prueba: () async {
-          expect(find.text('Me encanta 12').hitTestable(), findsOneWidget);
+          expect(_boton('Me encanta (12)').hitTestable(), findsOneWidget);
           await tester.drag(find.byType(CustomScrollView), const Offset(0, -2500));
           await tester.pumpAndSettle();
           expect(tester.getRect(_boton('Reseñas (3)')).bottom, lessThan(57));
@@ -134,7 +134,7 @@ void main() {
     await _con(
       tester,
       prueba: () async {
-        await tester.tap(find.text('Me encanta 12'));
+        await tester.tap(_boton('Me encanta (12)'));
         await tester.pumpAndSettle();
         expect(find.text('Inicia sesión'), findsOneWidget);
       },
@@ -146,9 +146,9 @@ void main() {
       tester,
       sesion: true,
       prueba: () async {
-        await tester.tap(find.text('Me encanta 12'));
+        await tester.tap(_boton('Me encanta (12)'));
         await tester.pumpAndSettle();
-        expect(find.text('Me encanta 13'), findsOneWidget);
+        expect(_boton('Me encanta (13)'), findsOneWidget);
 
         await tester.tap(_boton('Reseñas (3)'));
         await tester.pumpAndSettle();

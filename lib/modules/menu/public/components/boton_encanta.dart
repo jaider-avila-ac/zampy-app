@@ -55,22 +55,31 @@ class _BotonEncantaState extends State<BotonEncanta> {
   Widget build(BuildContext context) {
     final encanta = context.watch<LikesContext>().menuLiked(widget.menuCodigo);
     final t = widget.theme;
-    final color = encanta ? Colors.white : t.text;
-    const rosa = Color(0xFFDB2777);
+    final etiqueta = widget.total > 0 ? 'Me encanta (${widget.total})' : 'Me encanta';
     return Semantics(
+      button: true,
       selected: encanta,
-      child: OutlinedButton.icon(
-        onPressed: _enviando ? null : _alternar,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: color,
-          backgroundColor: encanta ? rosa : t.surfaceAlt,
-          side: BorderSide(color: encanta ? rosa : t.border),
-          minimumSize: const Size(0, 40),
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          shape: const StadiumBorder(),
+      label: etiqueta,
+      excludeSemantics: true,
+      onTap: _enviando ? null : _alternar,
+      child: Tooltip(
+        message: 'Me encanta',
+        excludeFromSemantics: true,
+        child: OutlinedButton(
+          onPressed: _enviando ? null : _alternar,
+          style: OutlinedButton.styleFrom(
+            foregroundColor: t.text,
+            backgroundColor: t.surfaceAlt,
+            side: BorderSide(color: t.border),
+            minimumSize: const Size(44, 40),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            shape: const StadiumBorder(),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
+            Icon(encanta ? Icons.favorite : Icons.favorite_border, size: 18, color: t.primary),
+            if (widget.total > 0) Text('${widget.total}'),
+          ]),
         ),
-        icon: Icon(encanta ? Icons.favorite : Icons.favorite_border, size: 16, color: color),
-        label: Text(widget.total > 0 ? 'Me encanta ${widget.total}' : 'Me encanta'),
       ),
     );
   }
